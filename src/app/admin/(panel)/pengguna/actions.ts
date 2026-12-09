@@ -61,3 +61,24 @@ export async function updateAdminUser(id: string, changes: { role?: "owner" | "s
   revalidatePath("/admin/pengguna")
   return { ok: true, message: "Dikemas kini." }
 }
+
+/** Owner sets a new temporary password for ANOTHER admin (e.g. a forgotten password). */
+export async function resetAdminPassword(id: string, password: string): Promise<ActionState> {
+  const admin = await checkAdmin("owner")
+  if (typeof admin === "string") return { ok: false, message: admin }
+  const parsed = z.object({ id: z.uuid(), password: NewAdmin.shape.password }).safeParse({ id, password })
+  if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "Data tidak sah." }
+  if (parsed.data.id === admin.id) return { ok: false, message: "Tukar kata laluan anda sendiri di menu Akaun Saya." }
+
+  const svc = createServiceClient()
+  // Only accounts that are admin profiles may be changed here.
+  const { data: target } = await svc.from("profiles").select("id, email").eq("id", parsed.data.id).maybeSingle()
+  if (!target) return { ok: false, message: "Pengguna tidak dijumpai." }
+  const { error } = await svc.auth.admin.updateUserById(target.id, { password: parsed.data.password })
+  if (error) return { ok: false, message: "Gagal menetapkan kata laluan." }
+  await svc.from("audit_logs").insert({
+    actor_id: admin.id, actor_email: admin.email, action: "RESET_PASSWORD", table_name: "profiles",
+    record_id: target.id, new_data: { email: target.email },
+  })
+  return { ok: true, message: `Kata laluan baharu ditetapkan untuk ${target.email}. Berikan secara selamat dan minta mereka menukarnya.` }
+}

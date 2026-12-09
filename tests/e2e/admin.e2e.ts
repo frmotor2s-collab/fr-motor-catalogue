@@ -9,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { IMPORT_COLUMNS } from "@/lib/excel/columns"
 import { buildXlsx } from "@/lib/excel/xlsx-writer"
 
-import { service } from "../helpers/fixtures"
+import { PASSWORD, service } from "../helpers/fixtures"
 import { BASE, chromium, findLeaks, login } from "./helpers"
 
 let browser: Browser
@@ -236,6 +236,42 @@ describe("owner", () => {
     await expect.poll(async () => (await service.from("import_jobs").select("status").eq("id", jobId).single()).data?.status, { timeout: 15_000 }).toBe("rolled_back")
     expect((await service.from("motorcycle_prices").select("selling_price_sen, motorcycles!inner(slug)").eq("motorcycles.slug", "test-alpha-150").single()).data?.selling_price_sen).toBe(1_234_567)
     expect(await motoId("test-delta-300")).toBeUndefined()
+  })
+
+  it("saves site settings shown on the public site", async () => {
+    const { data: original } = await service.from("website_settings").select("business_hours").eq("id", true).single()
+    try {
+      await page.goto("/admin/laman")
+      await page.getByLabel("Waktu perniagaan").fill("TEST Isnin–Sabtu 9 pagi–6 petang")
+      await page.getByRole("button", { name: /Simpan/ }).first().click()
+      await expect.poll(async () => (await service.from("website_settings").select("business_hours").eq("id", true).single()).data?.business_hours).toBe("TEST Isnin–Sabtu 9 pagi–6 petang")
+      await expect.poll(async () => (await (await fetch(`${BASE}/hubungi`)).text()).includes("TEST Isnin–Sabtu"), { timeout: 15_000 }).toBe(true)
+    } finally {
+      await service.from("website_settings").update({ business_hours: original!.business_hours }).eq("id", true)
+    }
+  })
+
+  it("creates a Staff account that can then sign in", async () => {
+    await page.goto("/admin/pengguna")
+    await page.getByLabel("Nama penuh").fill("TEST Staff Dua")
+    await page.getByLabel("Emel").fill("staff2@test.frmotor.local")
+    await page.getByLabel("Peranan").selectOption("staff")
+    await page.getByLabel("Kata laluan sementara").fill(PASSWORD)
+    await page.getByRole("button", { name: "Cipta akaun admin" }).click()
+    await message(page, /staff2@test\.frmotor\.local dicipta/)
+    const s2 = await login(browser, "staff2@test.frmotor.local")
+    await s2.page.goto("/admin/pembiayaan")
+    expect(s2.page.url()).toContain("error=owner_only")
+    await s2.ctx.close()
+
+    // Owner resets the password; the new one works
+    await page.goto("/admin/pengguna")
+    await page.waitForLoadState("networkidle")
+    page.once("dialog", (d) => d.accept(`${PASSWORD}2`))
+    await page.locator("li", { hasText: "staff2@test.frmotor.local" }).getByRole("button", { name: "Set semula kata laluan" }).click()
+    await message(page, /Kata laluan baharu ditetapkan/)
+    const c = (await import("../helpers/fixtures")).anon()
+    expect((await c.auth.signInWithPassword({ email: "staff2@test.frmotor.local", password: `${PASSWORD}2` })).error).toBeNull()
   })
 
   it("dashboard shows real counts and the audit log records admin actions", async () => {

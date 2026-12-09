@@ -6,7 +6,7 @@ import { FormMessage, SubmitButton } from "@/components/admin/form-status"
 import { Badge, Button, SelectField, TextField } from "@/components/admin/ui"
 import { initialActionState, type ActionState } from "@/lib/action-state"
 
-import { createAdminUser, updateAdminUser } from "./actions"
+import { createAdminUser, resetAdminPassword, updateAdminUser } from "./actions"
 
 export function NewUserForm() {
   const [state, action] = useActionState(createAdminUser, initialActionState)
@@ -37,7 +37,7 @@ export function UserRow({ u, self }: { u: { id: string; email: string; full_name
       <div>
         <p className="font-semibold">{u.full_name || u.email} {self && <span className="text-xs text-zinc-500">(anda)</span>}</p>
         <p className="text-xs text-zinc-500">{u.email}</p>
-        {msg.message && !msg.ok && <p className="text-xs text-red-600">{msg.message}</p>}
+        {msg.message && <p className={`text-xs ${msg.ok ? "text-green-700" : "text-red-600"}`}>{msg.message}</p>}
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Badge tone={u.role === "owner" ? "blue" : "zinc"}>{u.role === "owner" ? "Owner" : "Staff"}</Badge>
@@ -49,6 +49,15 @@ export function UserRow({ u, self }: { u: { id: string; email: string; full_name
           onClick={() => { if (!u.is_active || confirm(`Sekat akses ${u.email}?`)) run({ is_active: !u.is_active }) }}>
           {u.is_active ? "Sekat akses" : "Aktifkan semula"}
         </Button>
+        {!self && (
+          <Button size="sm" variant="ghost" disabled={pending}
+            onClick={() => {
+              const pw = prompt(`Kata laluan sementara baharu untuk ${u.email} (minimum 10 aksara, huruf dan nombor):`)
+              if (pw) start(async () => setMsg(await resetAdminPassword(u.id, pw)))
+            }}>
+            Set semula kata laluan
+          </Button>
+        )}
       </div>
     </li>
   )
