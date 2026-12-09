@@ -32,7 +32,7 @@ export default async function ContactPage() {
         {site.address && (
           <li className="flex gap-3"><MapPin className="mt-0.5 size-5 shrink-0 text-brand" aria-hidden />
             <div><p className="whitespace-pre-line">{site.address}</p>
-              {site.maps_url && <a href={site.maps_url} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-brand hover:underline">Buka dalam peta</a>}
+              {site.maps_url && <a href={site.maps_url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand hover:underline">Buka dalam peta</a>}
             </div>
           </li>
         )}

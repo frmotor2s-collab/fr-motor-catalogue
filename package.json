@@ -8,9 +8,9 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "vitest run",
-    "test:db": "bash scripts/test-db.sh",
-    "test:e2e": "node tests/e2e/run.mjs",
+    "test": "vitest run tests/unit",
+    "test:db": "vitest run tests/integration",
+    "test:e2e": "vitest run --config vitest.e2e.config.mts",
     "create-admin": "node --env-file=.env.local scripts/create-admin.mjs"
   },
   "engines": {
@@ -38,6 +38,7 @@
     "@types/react-dom": "^19.3.0",
     "eslint": "^10.16.0",
     "eslint-config-next": "^16.5.1",
+    "playwright-core": "1.63.0",
     "tailwindcss": "^4.3.3",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"

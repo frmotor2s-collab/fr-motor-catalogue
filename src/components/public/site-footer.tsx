@@ -31,6 +31,7 @@ export async function SiteFooter() {
             </WhatsAppLink>
           )}
         </div>
+        {(site.address || site.business_hours || site.email) && (
         <div>
           <h2 className="text-sm font-semibold tracking-wide text-white uppercase">Maklumat</h2>
           <ul className="mt-4 space-y-3 text-sm">
@@ -60,6 +61,7 @@ export async function SiteFooter() {
             )}
           </ul>
         </div>
+        )}
         <div>
           <h2 className="text-sm font-semibold tracking-wide text-white uppercase">Pautan</h2>
           <ul className="mt-4 space-y-2 text-sm">

@@ -82,7 +82,7 @@ export default async function HomePage() {
           <div className="mx-auto max-w-6xl px-4">
             <div className="flex items-end justify-between gap-4">
               <h2 id="promo-title" className="text-2xl font-black text-ink sm:text-3xl">Promosi Terkini</h2>
-              <Link href="/promosi" className="text-sm font-semibold text-brand hover:underline">Semua promosi</Link>
+              <Link href="/promosi" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand hover:underline">Semua promosi</Link>
             </div>
             <div className="mt-8 grid gap-5 lg:grid-cols-2">
               {promotions.slice(0, 4).map((p) => <PromotionCard key={p.id} promo={p} />)}
@@ -96,7 +96,7 @@ export default async function HomePage() {
         <div className="mx-auto max-w-6xl px-4">
           <div className="flex items-end justify-between gap-4">
             <h2 id="cat-title" className="text-2xl font-black text-ink sm:text-3xl">Katalog Motosikal</h2>
-            {catalogue.length > 0 && <Link href="/katalog" className="text-sm font-semibold text-brand hover:underline">Lihat semua</Link>}
+            {catalogue.length > 0 && <Link href="/katalog" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand hover:underline">Lihat semua</Link>}
           </div>
           {catalogue.length === 0 ? (
             <p className="mt-8 rounded-2xl border border-dashed border-zinc-300 p-10 text-center text-zinc-500">

@@ -18,6 +18,8 @@ const securityHeaders = [
 ]
 
 const nextConfig: NextConfig = {
+  // The e2e suite builds into its own folder so test data never ends up in .next
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   poweredByHeader: false,
   turbopack: {
     rules: {

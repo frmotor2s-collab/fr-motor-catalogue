@@ -38,7 +38,10 @@ export async function POST(request: Request) {
 
   let json: unknown
   try {
-    json = await request.json()
+    // Also enforce the size limit on the actual body (it may be sent without content-length).
+    const text = await request.text()
+    if (text.length > 2000) return fail(413, "TOO_LARGE", "Permintaan tidak sah.")
+    json = JSON.parse(text)
   } catch {
     return fail(400, "INVALID_REQUEST", "Permintaan tidak sah.")
   }

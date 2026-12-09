@@ -128,7 +128,7 @@ export function LoanCalculator(props: Props) {
           <input
             id={ids.slider}
             type="range"
-            className="range mt-3"
+            className="range mt-1"
             aria-label="Pelaras deposit"
             min={deposit.minSen / 100}
             max={deposit.maxSen / 100}
