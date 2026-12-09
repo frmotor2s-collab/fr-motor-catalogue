@@ -65,6 +65,9 @@ Owner terakhir yang aktif tidak boleh dinyahaktifkan.
 4. **Gambar**: klik kawasan muat naik dan pilih satu atau beberapa fail (JPG/PNG/WebP/AVIF).
    - Gambar **disimpan serta-merta** semasa dimuat naik, dipadam, disusun atau bila teks alternatif diubah. Tidak perlu tekan SIMPAN SEMUA.
    - Gambar besar dikecilkan secara automatik. Saiz disyorkan: 1600 × 1200 (4:3).
+   - **Auto-fit gambar** (ditanda secara lalai): untuk gambar berlatar kosong (putih, kelabu atau telus), ruang kosong di sekeliling motor dibuang dan motor diletakkan di tengah bingkai 4:3 dengan sedikit ruang tepi. Motor tidak dipotong. Latar telus menjadi putih.
+   - Gambar berlatar pemandangan (jalan, kedai, dll.) **tidak diubah** oleh auto-fit kerana sistem tidak boleh membuang latar itu dengan selamat; ambil gambar dalam nisbah 4:3 untuk hasil terbaik.
+   - Auto-fit hanya untuk gambar yang **baru dimuat naik**. Untuk membetulkan gambar lama, muat naik semula dan padam yang lama. Nyahtanda kotak ini jika mahu menyimpan gambar seperti asal.
    - Hanya muat naik gambar yang anda miliki atau mendapat kebenaran untuk digunakan, dan pastikan gambar betul untuk model tersebut.
 
 **Nyahtanda *Aktif*** dan simpan untuk menyembunyikan motosikal tanpa memadamnya. **Padam kekal** juga memadam gambar, spesifikasi dan harga, dan tidak boleh dibatalkan.
