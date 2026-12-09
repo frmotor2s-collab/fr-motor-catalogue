@@ -127,6 +127,14 @@ describe("staff", () => {
 })
 
 describe("owner", () => {
+  it("allows only one featured (Disyorkan) plan", async () => {
+    const { data: other, error } = await owner.from("financing_plans").insert({ name: "TEST Plan Featured", is_featured: true }).select("id").single()
+    expect(error).toBeNull()
+    const second = await owner.from("financing_plans").update({ is_featured: true }).eq("id", ids.planId)
+    expect(second.error?.code).toBe("23505")
+    await owner.from("financing_plans").delete().eq("id", other!.id)
+  })
+
   it("reads prices and plans", async () => {
     expect((await owner.from("motorcycle_prices").select("selling_price_sen").eq("motorcycle_id", ids.activeId).single()).data?.selling_price_sen).toBe(1_234_567)
     expect((await owner.from("financing_plans").select("id").eq("id", ids.planId)).data).toHaveLength(1)

@@ -21,8 +21,9 @@ function fail(status: number, error: string, message: string) {
 }
 
 /**
- * POST /api/quote → { ok: true, monthlySen } — the ONLY figure returned.
- * Price, rate, factor, financed amount and totals never leave the server.
+ * POST /api/quote → { ok: true, plans: [{ planId, name, monthlySen, featured, cheapest }], defaultPlanId }.
+ * One monthly instalment per active plan is the ONLY figure returned.
+ * Price, rate, factor, fee, financed amount and totals never leave the server.
  */
 export async function POST(request: Request) {
   const [minuteOk, hourOk] = await Promise.all([
@@ -55,7 +56,13 @@ export async function POST(request: Request) {
     return fail(422, result.error, QUOTE_ERROR_MESSAGES[result.error])
   }
   return NextResponse.json(
-    { ok: true, monthlySen: result.monthlySen, months: result.months, depositSen: result.depositSen },
+    {
+      ok: true,
+      months: result.months,
+      depositSen: result.depositSen,
+      defaultPlanId: result.defaultPlanId,
+      plans: result.plans.map((p) => ({ planId: p.planId, name: p.name, monthlySen: p.monthlySen, featured: p.featured, cheapest: p.cheapest })),
+    },
     { headers: noStore }
   )
 }

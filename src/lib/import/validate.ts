@@ -26,7 +26,6 @@ export type ExistingMotorcycle = {
   deposit_min_sen: number
   deposit_max_sen: number
   deposit_step_sen: number
-  financing_plan_id: string | null
   selling_price_sen: number | null
   cash_price_sen?: number | null
   cash_discount_sen?: number
@@ -36,7 +35,6 @@ export type ExistingMotorcycle = {
 
 export type ImportContext = {
   existing: ExistingMotorcycle[]
-  plans: { id: string; name: string }[]
 }
 
 export type RowError = { field: string; message: string }
@@ -91,8 +89,6 @@ const CONTENT_FIELD_TO_COLUMN: Record<string, ImportColumn> = {
 export function validateImportRows(rows: { rowNumber: number; raw: RawRow }[], ctx: ImportContext, mode: ImportMode): ValidatedRow[] {
   const bySlug = new Map(ctx.existing.map((m) => [m.slug, m]))
   const byName = new Map(ctx.existing.map((m) => [`${m.brand}\u0000${m.model}`.toLowerCase(), m]))
-  const planByName = new Map(ctx.plans.map((p) => [p.name.trim().toLowerCase(), p]))
-  const planNameById = new Map(ctx.plans.map((p) => [p.id, p.name]))
   const seenSlug = new Map<string, number>()
   const seenName = new Map<string, number>()
 
@@ -215,16 +211,6 @@ export function validateImportRows(rows: { rowNumber: number; raw: RawRow }[], c
       for (const [f, msg] of Object.entries(checkCash(cashMerged))) if (!errors.some((e) => e.field === map[f])) add(map[f] ?? f, msg)
     }
 
-    // ---- Financing plan (by name) ----
-    let planId: string | null | undefined
-    if (present("financing_plan")) {
-      const p = planByName.get(val(raw, "financing_plan").toLowerCase())
-      if (!p) {
-        const names = ctx.plans.map((x) => x.name).join(", ")
-        add("financing_plan", `Pelan "${val(raw, "financing_plan")}" tidak wujud.${names ? ` Pelan sedia ada: ${names}.` : " Cipta pelan dahulu di menu Pelan Pembiayaan."}`)
-      } else planId = p.id
-    }
-
     // ---- Promotion ----
     let promotion: Record<string, string | null> | undefined
     const promoTitle = val(raw, "promotion_title")
@@ -262,7 +248,6 @@ export function validateImportRows(rows: { rowNumber: number; raw: RawRow }[], c
       if (dMin !== undefined) d.deposit_min_sen = dMin
       if (dMax !== undefined) d.deposit_max_sen = dMax
       if (dStep !== undefined) d.deposit_step_sen = dStep
-      if (planId !== undefined) d.financing_plan_id = planId
       if (cPrice !== undefined) d.cash_price_sen = cPrice
       if (cDisc !== undefined) d.cash_discount_sen = cDisc
       if (iMin !== undefined) d.insurance_min_sen = iMin
@@ -288,7 +273,6 @@ export function validateImportRows(rows: { rowNumber: number; raw: RawRow }[], c
         ch("Diskaun tunai", existing.cash_discount_sen ?? 0, d.cash_discount_sen, sen)
         ch("Insurans min", existing.insurance_min_sen ?? null, d.insurance_min_sen, sen)
         ch("Insurans maks", existing.insurance_max_sen ?? null, d.insurance_max_sen, sen)
-        ch("Pelan", existing.financing_plan_id ? planNameById.get(existing.financing_plan_id) ?? "?" : null, planId === undefined ? undefined : planId ? planNameById.get(planId) : null)
         ch("Aktif", existing.is_active ? "YA" : "TIDAK", d.is_active === undefined ? undefined : d.is_active ? "YA" : "TIDAK")
         ch("Susunan", existing.display_order, d.display_order)
         if (promotion) result.changes.push(`Promosi: ${promotion.title}`)

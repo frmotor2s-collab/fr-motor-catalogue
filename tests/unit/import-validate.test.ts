@@ -5,23 +5,23 @@ import { IMPORT_COLUMNS, type RawRow } from "@/lib/excel/columns"
 import { buildXlsx } from "@/lib/excel/xlsx-writer"
 import { mapHeaders, normalizeExcelNumber, parseDateCell, validateImportRows, type ExistingMotorcycle, type ImportContext } from "@/lib/import/validate"
 
-const PLAN = { id: "11111111-1111-4111-8111-111111111111", name: "Pelan A" }
 const existing: ExistingMotorcycle = {
   id: "22222222-2222-4222-8222-222222222222", slug: "honda-rs-x", brand: "Honda", model: "RS-X", category: "Kapcai",
   short_description: "", description: "Asal", whatsapp_message: "", display_order: 0, is_active: true,
-  deposit_min_sen: 50_000, deposit_max_sen: 300_000, deposit_step_sen: 10_000, financing_plan_id: PLAN.id, selling_price_sen: 1_000_000,
+  deposit_min_sen: 50_000, deposit_max_sen: 300_000, deposit_step_sen: 10_000, selling_price_sen: 1_000_000,
 }
-const ctx: ImportContext = { existing: [existing], plans: [PLAN] }
+const ctx: ImportContext = { existing: [existing] }
 const rows = (...r: RawRow[]) => r.map((raw, i) => ({ rowNumber: i + 2, raw }))
 const fields = (r: { errors: { field: string }[] }) => r.errors.map((e) => e.field)
 
 describe("import validation", () => {
   it("accepts a valid new motorcycle and generates the slug", () => {
-    const [r] = validateImportRows(rows({ brand: "Yamaha", model: "Y16ZR", selling_price: "11500", minimum_deposit: "500", maximum_deposit: "5000", deposit_step: "100", financing_plan: "pelan a" }), ctx, "upsert")
+    const [r] = validateImportRows(rows({ brand: "Yamaha", model: "Y16ZR", selling_price: "11500", minimum_deposit: "500", maximum_deposit: "5000", deposit_step: "100" }), ctx, "upsert")
     expect(r.errors).toEqual([])
     expect(r.action).toBe("insert")
     expect(r.slug).toBe("yamaha-y16zr")
-    expect(r.data).toMatchObject({ brand: "Yamaha", selling_price_sen: 1_150_000, deposit_min_sen: 50_000, deposit_max_sen: 500_000, deposit_step_sen: 10_000, financing_plan_id: PLAN.id, is_active: true })
+    expect(r.data).toMatchObject({ brand: "Yamaha", selling_price_sen: 1_150_000, deposit_min_sen: 50_000, deposit_max_sen: 500_000, deposit_step_sen: 10_000, is_active: true })
+    expect(r.data).not.toHaveProperty("financing_plan_id")
   })
 
   it("imports cash price, discount and insurance range (final price is computed by the database)", () => {
@@ -96,9 +96,9 @@ describe("import validation", () => {
     expect(validateImportRows(rows({ brand: "New", model: "One", selling_price: "1" }), ctx, "update_only")[0]).toMatchObject({ action: "skip", errors: [] })
   })
 
-  it("rejects unknown financing plans and bad promotion dates", () => {
-    const [r] = validateImportRows(rows({ brand: "A", model: "B", selling_price: "9000", financing_plan: "Tiada", promotion_title: "Raya", promotion_start: "2027-02-30", promotion_end: "01/01/2027" }), ctx, "upsert")
-    expect(fields(r)).toEqual(expect.arrayContaining(["financing_plan", "promotion_start"]))
+  it("rejects bad promotion dates", () => {
+    const [r] = validateImportRows(rows({ brand: "A", model: "B", selling_price: "9000", promotion_title: "Raya", promotion_start: "2027-02-30", promotion_end: "01/01/2027" }), ctx, "upsert")
+    expect(fields(r)).toContain("promotion_start")
     const [r2] = validateImportRows(rows({ brand: "A", model: "B", selling_price: "9000", promotion_title: "Raya", promotion_start: "31/01/2027", promotion_end: "2027-01-01" }), ctx, "upsert")
     expect(fields(r2)).toContain("promotion_end")
     const [r3] = validateImportRows(rows({ brand: "A", model: "B", selling_price: "9000", promotion_badge: "X" }), ctx, "upsert")

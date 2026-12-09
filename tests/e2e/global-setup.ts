@@ -29,6 +29,12 @@ export async function setup() {
 
   const ids = await seedCatalogue()
   // PUBLIC cash price (different from the confidential financing price) + insurance range
+  // A second, cheaper plan offered only for 12/24/36 months (customers compare plans).
+  const { data: cheap, error: ce } = await service.from("financing_plans").insert({
+    name: "TEST Plan Jimat", method: "flat_rate", annual_rate_percent: 3, rounding_mode: "up", rounding_increment_sen: 1,
+  }).select("id").single()
+  if (ce) throw ce
+  await service.from("financing_durations").insert([12, 24, 36].map((months) => ({ plan_id: cheap.id, months })))
   await service.from("motorcycles").update({ cash_price_sen: 1_100_000, cash_discount_sen: 50_000, insurance_min_sen: 35_000, insurance_max_sen: 50_000 }).eq("id", ids.activeId)
   await service.from("motorcycle_specifications").insert([{ motorcycle_id: ids.activeId, label: "Enjin", value: "150cc, 4 lejang", sort_order: 1 }])
   const { data: promo } = await service.from("promotions").insert({ title: "TEST Promo Raya", badge_label: "PERCUMA", description: "Percuma topi keledar" }).select("id").single()

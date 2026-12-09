@@ -95,13 +95,13 @@ export default async function MotorcyclePage({ params }: Params) {
           ))}
 
           <div className="mt-6">
-            {m.startingQuote && m.durations.length > 0 ? (
+            {m.initialPlans && m.durations.length > 0 ? (
               <LoanCalculator
                 motorcycleId={m.id}
                 motorcycleName={name}
                 deposit={m.deposit}
                 durations={m.durations}
-                initial={m.startingQuote}
+                initial={m.initialPlans}
                 whatsapp={waOk ? whatsapp : null}
                 messageTemplate={template}
                 ctaLabel={whatsapp.enquiry_cta_label}

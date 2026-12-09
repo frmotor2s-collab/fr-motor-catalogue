@@ -3,7 +3,7 @@
 import { useActionState, useMemo, useState } from "react"
 
 import { FormMessage, SubmitButton } from "@/components/admin/form-status"
-import { SelectField, TextField } from "@/components/admin/ui"
+import { TextField } from "@/components/admin/ui"
 import { initialActionState } from "@/lib/action-state"
 import { calculateQuote, QUOTE_ERROR_MESSAGES, type FinancingPlanConfig } from "@/lib/finance/engine"
 import { formatRM, parseRMToSen } from "@/lib/money"
@@ -38,17 +38,28 @@ export function PricingForm({ id, values, plans }: {
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm((f) => ({ ...f, [k]: e.target.value }))
   const e = state.fieldErrors ?? {}
 
+  // Every ACTIVE plan is offered to customers: compare them at the minimum deposit.
   const preview = useMemo(() => {
-    const plan = plans.find((p) => p.id === form.financing_plan_id)
+    const active = plans.filter((p) => p.config.isActive && p.config.durations.length > 0)
     const price = parseRMToSen(form.selling_price)
     const min = parseRMToSen(form.deposit_min || "0")
     const max = parseRMToSen(form.deposit_max || "0")
     const step = parseRMToSen(form.deposit_step || "100")
-    if (!plan || !price || min === null || max === null || !step) return null
-    return plan.config.durations.map((d) => {
-      const r = calculateQuote({ sellingPriceSen: price, depositSen: min, months: d.months, plan: plan.config, deposit: { minSen: min, maxSen: max, stepSen: step } })
-      return { months: d.months, r }
+    if (active.length === 0 || !price || min === null || max === null || !step) return null
+    const months = [...new Set(active.flatMap((p) => p.config.durations.map((d) => d.months)))].sort((a, b) => a - b)
+    const rows = active.map((p) => ({
+      plan: p,
+      cells: months.map((m) =>
+        p.config.durations.some((d) => d.months === m)
+          ? calculateQuote({ sellingPriceSen: price, depositSen: min, months: m, plan: p.config, deposit: { minSen: min, maxSen: max, stepSen: step } })
+          : null
+      ),
+    }))
+    const cheapest = months.map((_, i) => {
+      const ok = rows.map((r) => r.cells[i]).filter((c) => c?.ok).map((c) => (c as Extract<typeof c, { ok: true }>).quote.monthlySen)
+      return ok.length ? Math.min(...ok) : null
     })
+    return { months, rows, cheapest }
   }, [form, plans])
 
   const cashPrice = parseRMToSen(form.cash_price)
@@ -62,12 +73,9 @@ export function PricingForm({ id, values, plans }: {
       <h3 className="text-sm font-bold text-ink">Pembiayaan mudah (sulit)</h3>
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField label="Harga jualan dalaman (RM) *" name="selling_price" inputMode="decimal" value={form.selling_price} onChange={set("selling_price")} error={e.selling_price}
-          hint="SULIT — tidak pernah dipaparkan di laman awam." />
-        <SelectField label="Pelan pembiayaan" name="financing_plan_id" value={form.financing_plan_id} onChange={set("financing_plan_id")} error={e.financing_plan_id}
-          hint={plans.length === 0 ? "Cipta pelan di menu Pelan Pembiayaan dahulu." : "Tanpa pelan, kalkulator tidak dipaparkan."}>
-          <option value="">— Tiada (kalkulator tidak dipaparkan) —</option>
-          {plans.map((p) => <option key={p.id} value={p.id}>{p.name}{p.config.isActive ? "" : " (tidak aktif)"}</option>)}
-        </SelectField>
+          hint="SULIT — tidak pernah dipaparkan di laman awam. Semua pelan aktif digunakan untuk kalkulator." />
+        {/* Deprecated per-motorcycle plan: kept unchanged (all active plans are offered). */}
+        <input type="hidden" name="financing_plan_id" value={form.financing_plan_id} />
         <TextField label="Deposit minimum (RM)" name="deposit_min" inputMode="decimal" value={form.deposit_min} onChange={set("deposit_min")} error={e.deposit_min} />
         <TextField label="Deposit maksimum (RM)" name="deposit_max" inputMode="decimal" value={form.deposit_max} onChange={set("deposit_max")} error={e.deposit_max}
           hint="Mesti kurang daripada harga jualan. Nilai ini dipaparkan kepada pelanggan." />
@@ -95,26 +103,36 @@ export function PricingForm({ id, values, plans }: {
         </div>
       </div>
 
-      {preview && (
-        <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4">
-          <p className="text-sm font-semibold">Pratonton (deposit minimum) — hanya untuk Owner</p>
+      {preview ? (
+        <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-zinc-50 p-4">
+          <p className="text-sm font-semibold">Pratonton ansuran semua pelan aktif (deposit minimum) — hanya untuk Owner</p>
           <table className="mt-2 w-full text-sm">
-            <thead><tr className="text-left text-xs text-zinc-500"><th className="py-1">Tempoh</th><th>Ansuran/bulan</th><th>Jumlah dibiayai</th><th>Jumlah bayaran</th></tr></thead>
+            <thead>
+              <tr className="text-left text-xs text-zinc-500">
+                <th className="py-1 pr-3">Pelan</th>
+                {preview.months.map((m) => <th key={m} className="pr-3">{m} bulan</th>)}
+              </tr>
+            </thead>
             <tbody>
-              {preview.map(({ months, r }) => (
-                <tr key={months} className="border-t border-zinc-200">
-                  <td className="py-1.5">{months} bulan</td>
-                  {r.ok ? (
-                    <><td className="font-semibold">{formatRM(r.quote.monthlySen)}</td><td>{formatRM(r.quote.financedSen)}</td><td>{formatRM(r.quote.totalPayableSen)}</td></>
-                  ) : (
-                    <td colSpan={3} className="text-red-600">{QUOTE_ERROR_MESSAGES[r.error]}</td>
-                  )}
+              {preview.rows.map(({ plan, cells }) => (
+                <tr key={plan.id} className="border-t border-zinc-200">
+                  <td className="py-1.5 pr-3 font-medium">{plan.name}</td>
+                  {cells.map((r, i) => (
+                    <td key={i} className="pr-3 whitespace-nowrap">
+                      {r === null ? <span className="text-zinc-400">—</span>
+                        : r.ok ? <span className={r.quote.monthlySen === preview.cheapest[i] ? "font-bold text-green-700" : ""}>{formatRM(r.quote.monthlySen)}</span>
+                        : <span className="text-xs text-red-600">{QUOTE_ERROR_MESSAGES[r.error]}</span>}
+                    </td>
+                  ))}
                 </tr>
               ))}
             </tbody>
           </table>
+          <p className="mt-2 text-xs text-zinc-500">Hijau = paling jimat untuk tempoh itu.</p>
         </div>
-      )}
+      ) : plans.every((p) => !p.config.isActive) ? (
+        <p className="text-sm text-amber-700">Tiada pelan pembiayaan aktif — kalkulator tidak dipaparkan. Cipta pelan di menu Pelan Pembiayaan.</p>
+      ) : null}
       <SubmitButton>Simpan harga & pembiayaan</SubmitButton>
     </form>
   )

@@ -20,16 +20,14 @@ export default async function MotorcycleListPage({ searchParams }: { searchParam
   const q = (sp.q ?? "").trim().slice(0, 60).toLowerCase()
   const db = await createClient()
 
-  const [{ data: motos }, prices, plans] = await Promise.all([
+  const [{ data: motos }, prices] = await Promise.all([
     db.from("motorcycles")
-      .select("id, brand, model, slug, category, is_active, display_order, financing_plan_id, updated_at, motorcycle_images(storage_path, is_primary)")
+      .select("id, brand, model, slug, category, is_active, display_order, updated_at, motorcycle_images(storage_path, is_primary)")
       .order("display_order").order("brand").order("model"),
     admin.role === "owner" ? db.from("motorcycle_prices").select("motorcycle_id, selling_price_sen") : Promise.resolve({ data: [] }),
-    admin.role === "owner" ? db.from("financing_plans").select("id, name") : Promise.resolve({ data: [] }),
   ])
   const all = motos ?? []
   const priceBy = new Map((prices.data ?? []).map((p) => [p.motorcycle_id, p.selling_price_sen]))
-  const planBy = new Map((plans.data ?? []).map((p) => [p.id, p.name]))
   const brands = [...new Set(all.map((m) => m.brand))].sort()
   const list = all.filter(
     (m) =>
@@ -70,7 +68,6 @@ export default async function MotorcycleListPage({ searchParams }: { searchParam
                 <th className="px-4 py-3">Motosikal</th>
                 <th className="px-4 py-3">Kategori</th>
                 {admin.role === "owner" && <th className="px-4 py-3">Harga jualan (dalaman)</th>}
-                {admin.role === "owner" && <th className="px-4 py-3">Pelan</th>}
                 <th className="px-4 py-3">Status</th>
               </tr>
             </thead>
@@ -93,7 +90,6 @@ export default async function MotorcycleListPage({ searchParams }: { searchParam
                     </td>
                     <td className="px-4 py-3">{m.category || "—"}</td>
                     {admin.role === "owner" && <td className="px-4 py-3">{price ? formatRM(price) : <Badge tone="amber">Tiada harga</Badge>}</td>}
-                    {admin.role === "owner" && <td className="px-4 py-3">{m.financing_plan_id ? planBy.get(m.financing_plan_id) : <Badge tone="amber">Tiada pelan</Badge>}</td>}
                     <td className="px-4 py-3"><ActiveToggle id={m.id} active={m.is_active} /></td>
                   </tr>
                 )

@@ -136,6 +136,7 @@ export type Database = {
           created_at: string;
           id: string;
           is_active: boolean;
+          is_featured: boolean;
           method: Database["public"]["Enums"]["financing_method"];
           name: string;
           notes: string;
@@ -151,6 +152,7 @@ export type Database = {
           created_at?: string;
           id?: string;
           is_active?: boolean;
+          is_featured?: boolean;
           method?: Database["public"]["Enums"]["financing_method"];
           name: string;
           notes?: string;
@@ -165,6 +167,7 @@ export type Database = {
           created_at?: string;
           id?: string;
           is_active?: boolean;
+          is_featured?: boolean;
           method?: Database["public"]["Enums"]["financing_method"];
           name?: string;
           notes?: string;

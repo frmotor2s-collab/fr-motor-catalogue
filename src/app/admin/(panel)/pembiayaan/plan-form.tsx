@@ -15,11 +15,11 @@ const COMMON = [12, 24, 36, 48, 60]
 
 export type PlanValues = {
   id?: string; name: string; provider_name: string; method: FinancingMethod; annual_rate_percent: string
-  additional_fee_sen: number; rounding_mode: RoundingMode; rounding_increment_sen: number; is_active: boolean; notes: string
+  additional_fee_sen: number; rounding_mode: RoundingMode; rounding_increment_sen: number; is_active: boolean; is_featured: boolean; notes: string
   durations: { months: number; payment_factor: string | null }[]
 }
 
-export function PlanForm({ values, usedBy }: { values: PlanValues; usedBy: number }) {
+export function PlanForm({ values }: { values: PlanValues }) {
   const [state, action] = useActionState(savePlan, initialActionState)
   const [pending, start] = useTransition()
   const [method, setMethod] = useState<FinancingMethod>(values.method)
@@ -62,8 +62,8 @@ export function PlanForm({ values, usedBy }: { values: PlanValues; usedBy: numbe
       {values.id && <input type="hidden" name="id" value={values.id} />}
       <FormMessage state={state} />
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextField label="Nama pelan *" name="name" defaultValue={values.name} error={e.name} required maxLength={80} hint="Contoh: Pelan A — Bank X" />
-        <TextField label="Penyedia pembiayaan" name="provider_name" defaultValue={values.provider_name} maxLength={120} />
+        <TextField label="Nama pelan *" name="name" defaultValue={values.name} error={e.name} required maxLength={80} hint="DIPAPARKAN kepada pelanggan dalam kalkulator. Jangan letak kadar atau maklumat sulit. Contoh: Pelan Koperasi" />
+        <TextField label="Penyedia pembiayaan (dalaman)" name="provider_name" defaultValue={values.provider_name} maxLength={120} hint="Tidak dipaparkan kepada pelanggan." />
         <SelectField label="Kaedah pengiraan" name="method" value={method} onChange={(ev) => setMethod(ev.target.value as FinancingMethod)}>
           <option value="flat_rate">Kadar rata (flat rate)</option>
           <option value="payment_factor">Faktor bayaran bulanan tetap</option>
@@ -114,7 +114,9 @@ export function PlanForm({ values, usedBy }: { values: PlanValues; usedBy: numbe
         </div>
       )}
 
-      <CheckboxField label="Aktif" name="is_active" defaultChecked={values.is_active} hint="Jika tidak aktif, kalkulator disembunyikan untuk semua motosikal yang menggunakan pelan ini." />
+      <CheckboxField label="Aktif" name="is_active" defaultChecked={values.is_active} hint="Pelan aktif ditawarkan untuk SEMUA motosikal yang mempunyai harga jualan. Pelanggan boleh bandingkan dan pilih." />
+      <CheckboxField label="Disyorkan (bump)" name="is_featured" defaultChecked={values.is_featured}
+        hint="Pelan ini dipilih dahulu dalam kalkulator dan ditanda 'Disyorkan'. Hanya satu pelan boleh disyorkan; jika tiada, pelan paling jimat dipilih." />
       <TextAreaField label="Nota dalaman" name="notes" defaultValue={values.notes} rows={2} maxLength={2000} />
 
       <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4">
@@ -144,7 +146,7 @@ export function PlanForm({ values, usedBy }: { values: PlanValues; usedBy: numbe
         <SubmitButton>{values.id ? "Simpan pelan" : "Cipta pelan"}</SubmitButton>
         {values.id && (
           <Button type="button" variant="danger" disabled={pending}
-            onClick={() => { if (confirm(`Padam pelan ini?${usedBy ? ` ${usedBy} motosikal menggunakannya dan akan kehilangan kalkulator.` : ""}`)) start(async () => { await deletePlan(values.id!) }) }}>
+            onClick={() => { if (confirm("Padam pelan ini? Pelan ini tidak lagi ditawarkan kepada pelanggan.")) start(async () => { await deletePlan(values.id!) }) }}>
             <Trash2 className="size-4" /> Padam
           </Button>
         )}

@@ -3,7 +3,7 @@ import "server-only"
 import { cache } from "react"
 
 import { storagePublicUrl } from "@/lib/env"
-import { getStartingQuotes, type StartingQuote } from "@/lib/server/quote"
+import { getStartingQuotes, type PlanQuotes, type StartingQuote } from "@/lib/server/quote"
 import { createPublicClient } from "@/lib/supabase/public"
 import type { Database } from "@/types/database"
 
@@ -51,11 +51,13 @@ export type MotorcycleDetail = CatalogueItem & {
   specifications: { label: string; value: string }[]
   deposit: { minSen: number; maxSen: number; stepSen: number }
   durations: number[]
+  /** Quotes of every active plan at the starting point (min deposit, longest duration). */
+  initialPlans: PlanQuotes | null
   updatedAt: string
 }
 
 const MOTO_COLUMNS =
-  "id, brand, model, slug, category, short_description, display_order, financing_plan_id, deposit_min_sen, deposit_max_sen, deposit_step_sen, updated_at, cash_price_sen, cash_discount_sen, cash_final_sen, insurance_min_sen, insurance_max_sen"
+  "id, brand, model, slug, category, short_description, display_order, deposit_min_sen, deposit_max_sen, deposit_step_sen, updated_at, cash_price_sen, cash_discount_sen, cash_final_sen, insurance_min_sen, insurance_max_sen"
 const IMAGE_EMBED = "motorcycle_images(storage_path, alt_text, is_primary, sort_order)"
 const PROMO_EMBED = "promotion_motorcycles(promotions(id, title, description, badge_label, starts_on, ends_on, display_order))"
 
@@ -135,8 +137,9 @@ export const getCatalogue = cache(async (): Promise<CatalogueItem[]> => {
     .order("model")
   if (error) throw new Error(`catalogue: ${error.message}`)
 
-  const quotes = await getStartingQuotes(data)
+  const { quotes } = await getStartingQuotes(data)
   return data.map((m) => {
+    const q = quotes.get(m.id)
     const name = `${m.brand} ${m.model}`
     return {
       id: m.id,
@@ -147,7 +150,7 @@ export const getCatalogue = cache(async (): Promise<CatalogueItem[]> => {
       shortDescription: m.short_description,
       image: mapImages(m.motorcycle_images as ImageRow[], name)[0] ?? null,
       promotions: mapPromotions(m.promotion_motorcycles as unknown as PromoRow[]),
-      startingQuote: quotes.get(m.id) ?? null,
+      startingQuote: q ? { monthlySen: q.monthlySen, months: q.months, depositSen: q.depositSen } : null,
       ...mapCash(m),
       displayOrder: m.display_order,
     }
@@ -186,15 +189,11 @@ export const getMotorcycleBySlug = cache(async (slug: string): Promise<Motorcycl
   if (error) throw new Error(`motorcycle: ${error.message}`)
   if (!m) return null
 
-  const [{ data: durations }, quotes] = await Promise.all([
-    m.financing_plan_id
-      ? db.from("financing_durations").select("months").eq("plan_id", m.financing_plan_id).order("months")
-      : Promise.resolve({ data: [] as { months: number }[] }),
-    getStartingQuotes([m]),
-  ])
+  const { durations, quotes } = await getStartingQuotes([m])
   const name = `${m.brand} ${m.model}`
   const images = mapImages(m.motorcycle_images as ImageRow[], name)
-  const startingQuote = quotes.get(m.id) ?? null
+  const q = quotes.get(m.id)
+  const startingQuote = q ? { monthlySen: q.monthlySen, months: q.months, depositSen: q.depositSen } : null
   return {
     id: m.id,
     brand: m.brand,
@@ -212,7 +211,8 @@ export const getMotorcycleBySlug = cache(async (slug: string): Promise<Motorcycl
       .map((s) => ({ label: s.label, value: s.value })),
     deposit: { minSen: m.deposit_min_sen, maxSen: m.deposit_max_sen, stepSen: m.deposit_step_sen },
     // Only offer durations if the motorcycle can actually be quoted.
-    durations: startingQuote ? (durations ?? []).map((d) => d.months) : [],
+    durations: startingQuote ? durations : [],
+    initialPlans: q?.plans ?? null,
     startingQuote,
     ...mapCash(m),
     displayOrder: m.display_order,

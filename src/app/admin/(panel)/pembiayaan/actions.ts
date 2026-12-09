@@ -34,6 +34,7 @@ const PlanSchema = z.object({
   rounding_mode: z.enum(["nearest", "up", "down"]),
   rounding_increment_sen: z.coerce.number().refine((n) => ROUNDING_INCREMENTS.includes(n), "Pilihan pembundaran tidak sah."),
   is_active: z.boolean(),
+  is_featured: z.boolean(),
   notes: z.string().trim().max(2000),
 })
 
@@ -51,6 +52,7 @@ export async function savePlan(_prev: ActionState, fd: FormData): Promise<Action
     rounding_mode: fd.get("rounding_mode"),
     rounding_increment_sen: fd.get("rounding_increment_sen"),
     is_active: fd.get("is_active") === "1",
+    is_featured: fd.get("is_featured") === "1",
     notes: fd.get("notes") ?? "",
   })
   if (!parsed.success) return { ok: false, message: "Sila semak medan yang bertanda.", fieldErrors: fieldErrors(parsed.error) }
@@ -76,8 +78,14 @@ export async function savePlan(_prev: ActionState, fd: FormData): Promise<Action
   const row = { ...rest, annual_rate_percent: Number(rest.annual_rate_percent), additional_fee_sen: additional_fee ?? 0 }
   const db = await createClient()
   let id = String(fd.get("id") ?? "")
+  if (id && !z.uuid().safeParse(id).success) return { ok: false, message: "ID tidak sah." }
+  // Only one plan can be "Disyorkan": un-feature the others first.
+  if (row.is_featured) {
+    const q = db.from("financing_plans").update({ is_featured: false }).eq("is_featured", true)
+    const { error } = await (id ? q.neq("id", id) : q)
+    if (error) return { ok: false, message: dbErrorMessage(error) }
+  }
   if (id) {
-    if (!z.uuid().safeParse(id).success) return { ok: false, message: "ID tidak sah." }
     const { error } = await db.from("financing_plans").update(row).eq("id", id)
     if (error) return { ok: false, message: dbErrorMessage(error) }
   } else {
@@ -97,7 +105,7 @@ export async function savePlan(_prev: ActionState, fd: FormData): Promise<Action
   revalidatePublic()
   revalidatePath("/admin/pembiayaan")
   if (!fd.get("id")) redirect(`/admin/pembiayaan/${id}?created=1`)
-  return { ok: true, message: "Pelan disimpan. Semua motosikal yang menggunakan pelan ini dikemas kini serta-merta." }
+  return { ok: true, message: "Pelan disimpan. Kalkulator semua motosikal dikemas kini dalam masa beberapa minit." }
 }
 
 export async function deletePlan(id: string): Promise<ActionState> {
