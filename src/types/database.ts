@@ -250,6 +250,7 @@ export type Database = {
           id: string;
           job_id: string;
           motorcycle_id: string | null;
+          raw: NonNullable<Json>;
           row_number: number;
         };
         ComputedFields: never;
@@ -262,6 +263,7 @@ export type Database = {
           id?: string;
           job_id: string;
           motorcycle_id?: string | null;
+          raw?: NonNullable<Json>;
           row_number: number;
         };
         Update: {
@@ -273,6 +275,7 @@ export type Database = {
           id?: string;
           job_id?: string;
           motorcycle_id?: string | null;
+          raw?: NonNullable<Json>;
           row_number?: number;
         };
         Relationships: [
