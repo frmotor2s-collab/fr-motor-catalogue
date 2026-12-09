@@ -4,6 +4,7 @@ import { notFound } from "next/navigation"
 import { ChevronLeft, Tag } from "lucide-react"
 
 import { Gallery } from "@/components/public/gallery"
+import { CashPriceBlock } from "@/components/public/cash-price"
 import { LoanCalculator } from "@/components/public/loan-calculator"
 import { promotionValidity } from "@/components/public/promotion-card"
 import { WhatsAppLink } from "@/components/public/whatsapp-link"
@@ -44,7 +45,7 @@ export default async function MotorcyclePage({ params }: Params) {
   const template = m.whatsappMessage || whatsapp.motorcycle_message
   const simpleWaUrl = waOk ? buildWhatsAppUrl(whatsapp, fillTemplate(template, { motor: name })) : null
 
-  // Structured data: no price/offer on purpose (prices are not published).
+  // Structured data: only the PUBLIC cash price is published (never the financing price).
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -54,6 +55,9 @@ export default async function MotorcyclePage({ params }: Params) {
     description: m.description || m.shortDescription || name,
     url: `${getSiteUrl()}/motor/${m.slug}`,
     ...(m.images.length > 0 && { image: m.images.map((i) => i.url) }),
+    ...(m.cash && {
+      offers: { "@type": "Offer", priceCurrency: "MYR", price: (m.cash.finalSen / 100).toFixed(2), availability: "https://schema.org/InStock" },
+    }),
   }
 
   return (
@@ -76,6 +80,8 @@ export default async function MotorcyclePage({ params }: Params) {
           </p>
           <h1 className="mt-1 text-3xl font-black text-ink sm:text-4xl">{name}</h1>
           {m.shortDescription && <p className="mt-3 text-zinc-600">{m.shortDescription}</p>}
+
+          <CashPriceBlock cash={m.cash} insurance={m.insurance} />
 
           {m.promotions.map((p) => (
             <div key={p.id} className="mt-5 rounded-2xl border border-red-200 bg-red-50 p-4">

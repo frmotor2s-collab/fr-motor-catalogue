@@ -25,6 +25,10 @@ export type PublicPromotion = {
   endsOn: string | null
 }
 
+/** Public cash price (excludes insurance) and insurance estimate range, in sen. */
+export type CashPrice = { priceSen: number; discountSen: number; finalSen: number }
+export type InsuranceEstimate = { minSen: number; maxSen: number }
+
 export type CatalogueItem = {
   id: string
   brand: string
@@ -35,6 +39,8 @@ export type CatalogueItem = {
   image: PublicImage | null
   promotions: PublicPromotion[]
   startingQuote: StartingQuote | null
+  cash: CashPrice | null
+  insurance: InsuranceEstimate | null
   displayOrder: number
 }
 
@@ -49,7 +55,7 @@ export type MotorcycleDetail = CatalogueItem & {
 }
 
 const MOTO_COLUMNS =
-  "id, brand, model, slug, category, short_description, display_order, financing_plan_id, deposit_min_sen, deposit_max_sen, deposit_step_sen, updated_at"
+  "id, brand, model, slug, category, short_description, display_order, financing_plan_id, deposit_min_sen, deposit_max_sen, deposit_step_sen, updated_at, cash_price_sen, cash_discount_sen, cash_final_sen, insurance_min_sen, insurance_max_sen"
 const IMAGE_EMBED = "motorcycle_images(storage_path, alt_text, is_primary, sort_order)"
 const PROMO_EMBED = "promotion_motorcycles(promotions(id, title, description, badge_label, starts_on, ends_on, display_order))"
 
@@ -64,6 +70,25 @@ type PromoRow = {
     ends_on: string | null
     display_order: number
   } | null
+}
+
+type CashRow = {
+  cash_price_sen: number | null
+  cash_discount_sen: number
+  cash_final_sen: number | null
+  insurance_min_sen: number | null
+  insurance_max_sen: number | null
+}
+
+function mapCash(m: CashRow): { cash: CashPrice | null; insurance: InsuranceEstimate | null } {
+  return {
+    cash: m.cash_price_sen !== null && m.cash_final_sen !== null
+      ? { priceSen: m.cash_price_sen, discountSen: m.cash_discount_sen, finalSen: m.cash_final_sen }
+      : null,
+    insurance: m.insurance_min_sen !== null
+      ? { minSen: m.insurance_min_sen, maxSen: m.insurance_max_sen ?? m.insurance_min_sen }
+      : null,
+  }
 }
 
 function mapImages(rows: ImageRow[] | null | undefined, fallbackAlt: string): PublicImage[] {
@@ -123,6 +148,7 @@ export const getCatalogue = cache(async (): Promise<CatalogueItem[]> => {
       image: mapImages(m.motorcycle_images as ImageRow[], name)[0] ?? null,
       promotions: mapPromotions(m.promotion_motorcycles as unknown as PromoRow[]),
       startingQuote: quotes.get(m.id) ?? null,
+      ...mapCash(m),
       displayOrder: m.display_order,
     }
   })
@@ -188,6 +214,7 @@ export const getMotorcycleBySlug = cache(async (slug: string): Promise<Motorcycl
     // Only offer durations if the motorcycle can actually be quoted.
     durations: startingQuote ? (durations ?? []).map((d) => d.months) : [],
     startingQuote,
+    ...mapCash(m),
     displayOrder: m.display_order,
     updatedAt: m.updated_at,
   }

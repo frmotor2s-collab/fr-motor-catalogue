@@ -5,6 +5,7 @@ import type { CatalogueItem } from "@/lib/data/public"
 import { formatRM, formatRMShort } from "@/lib/money"
 import { buildWhatsAppUrl, fillTemplate, type WhatsAppConfig } from "@/lib/whatsapp"
 
+import { CashPriceLine } from "./cash-price"
 import { MotoImage } from "./moto-image"
 import { WhatsAppLink } from "./whatsapp-link"
 
@@ -45,7 +46,9 @@ export function MotorcycleCard({
           </h3>
           {item.shortDescription && <p className="mt-2 line-clamp-2 text-sm text-zinc-600">{item.shortDescription}</p>}
         </div>
-        <div className="mt-auto rounded-xl bg-zinc-50 px-4 py-3">
+        <div className="mt-auto space-y-2">
+        {item.cash && <CashPriceLine cash={item.cash} />}
+        <div className="rounded-xl bg-zinc-50 px-4 py-3">
           {item.startingQuote ? (
             <>
               <p className="text-xs font-medium text-zinc-500">Anggaran ansuran dari</p>
@@ -60,6 +63,7 @@ export function MotorcycleCard({
           ) : (
             <p className="py-1 text-sm font-medium text-zinc-600">Hubungi kami untuk pelan ansuran</p>
           )}
+        </div>
         </div>
         <div className="grid grid-cols-2 gap-2">
           <Link href={href}

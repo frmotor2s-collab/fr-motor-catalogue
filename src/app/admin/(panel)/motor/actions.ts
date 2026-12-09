@@ -66,6 +66,10 @@ export async function saveMotorcyclePricing(_prev: ActionState, fd: FormData): P
     deposit_max: fd.get("deposit_max"),
     deposit_step: fd.get("deposit_step"),
     financing_plan_id: fd.get("financing_plan_id"),
+    cash_price: fd.get("cash_price"),
+    cash_discount: fd.get("cash_discount"),
+    insurance_min: fd.get("insurance_min"),
+    insurance_max: fd.get("insurance_max"),
   })
   if (!parsed.success) return { ok: false, message: "Sila semak medan yang bertanda.", fieldErrors: fieldErrors(parsed.error) }
 
@@ -78,6 +82,10 @@ export async function saveMotorcyclePricing(_prev: ActionState, fd: FormData): P
     p_deposit_max_sen: p.deposit_max_sen,
     p_deposit_step_sen: p.deposit_step_sen,
     p_financing_plan_id: p.financing_plan_id as string,
+    p_cash_price_sen: p.cash_price_sen as number,
+    p_cash_discount_sen: p.cash_discount_sen,
+    p_insurance_min_sen: p.insurance_min_sen as number,
+    p_insurance_max_sen: p.insurance_max_sen as number,
   })
   if (error) return { ok: false, message: dbErrorMessage(error) }
   revalidatePublic()
@@ -159,6 +167,8 @@ export async function duplicateMotorcycle(id: string): Promise<ActionState> {
       ...(isOwner && {
         financing_plan_id: src.financing_plan_id, deposit_min_sen: src.deposit_min_sen,
         deposit_max_sen: src.deposit_max_sen, deposit_step_sen: src.deposit_step_sen,
+        cash_price_sen: src.cash_price_sen, cash_discount_sen: src.cash_discount_sen,
+        insurance_min_sen: src.insurance_min_sen, insurance_max_sen: src.insurance_max_sen,
       }),
     })
     .select("id")

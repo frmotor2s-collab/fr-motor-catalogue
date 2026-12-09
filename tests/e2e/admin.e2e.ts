@@ -70,8 +70,15 @@ describe("owner", () => {
     await page.getByLabel("Deposit minimum (RM)").fill("500")
     await page.getByLabel("Deposit maksimum (RM)").fill("5000")
     await page.getByLabel("Gandaan deposit (RM)").fill("100")
+    await page.getByLabel("Harga tunai asal (RM)").fill("14000")
+    await page.getByLabel("Diskaun tunai (RM)").fill("700")
+    expect(await page.getByTestId("cash-final-preview").innerText()).toBe("RM13,300.00")
+    await page.getByLabel("Anggaran insurans minimum (RM)").fill("350")
+    await page.getByLabel("Anggaran insurans maksimum (RM)").fill("500")
     await page.getByRole("button", { name: "Simpan harga & pembiayaan" }).click()
     await message(page, /Harga dan pembiayaan disimpan/)
+    expect((await service.from("motorcycles").select("cash_final_sen, insurance_min_sen, insurance_max_sen").eq("id", id).single()).data)
+      .toEqual({ cash_final_sen: 1_330_000, insurance_min_sen: 35_000, insurance_max_sen: 50_000 })
     expect((await service.from("motorcycle_prices").select("selling_price_sen").eq("motorcycle_id", id).single()).data?.selling_price_sen).toBe(1_500_000)
 
     // invalid pricing is refused with a clear message

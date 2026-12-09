@@ -27,8 +27,9 @@ async function stage(mode: "insert_only" | "update_only" | "upsert", rows: { dat
   return job.id
 }
 
-const newRow = { slug: "test-beta-250", brand: "TestBrand", model: "Beta 250", category: "Sport", is_active: false, selling_price_sen: 2_000_000, deposit_min_sen: 100_000, deposit_max_sen: 900_000, deposit_step_sen: 10_000 }
+const newRow = { slug: "test-beta-250", brand: "TestBrand", model: "Beta 250", category: "Sport", is_active: false, selling_price_sen: 2_000_000, cash_price_sen: 1_800_000, deposit_min_sen: 100_000, deposit_max_sen: 900_000, deposit_step_sen: 10_000 }
 const updRow = { slug: "test-alpha-150", brand: "TestBrand", model: "Alpha 150", short_description: "Diimport", selling_price_sen: 1_300_000,
+  cash_price_sen: 1_150_000, cash_discount_sen: 50_000, insurance_min_sen: 35_000, insurance_max_sen: 50_000,
   promotion: { title: "TEST Promo Import", description: "", badge_label: "JIMAT", starts_on: null, ends_on: null } }
 
 describe("commit_import / rollback_import", () => {
@@ -45,6 +46,7 @@ describe("commit_import / rollback_import", () => {
     expect(alpha.data?.short_description).toBe("Motosikal ujian")
     const beta = await service.from("motorcycles").select("id, motorcycle_prices(selling_price_sen)").eq("slug", "test-beta-250").single()
     expect(beta.data?.motorcycle_prices).toMatchObject({ selling_price_sen: 2_000_000 })
+    expect((await service.from("motorcycles").select("cash_final_sen, cash_discount_sen").eq("slug", "test-beta-250").single()).data).toEqual({ cash_final_sen: 1_800_000, cash_discount_sen: 0 })
     // rolling back removes the inserted row
     expect((await owner.rpc("rollback_import", { p_job_id: job })).data).toMatchObject({ deleted: 1, restored: 0 })
     expect((await service.from("motorcycles").select("id").eq("slug", "test-beta-250")).data).toEqual([])
@@ -57,6 +59,7 @@ describe("commit_import / rollback_import", () => {
 
     const after = await service.from("motorcycles").select("short_description, motorcycle_prices(selling_price_sen), promotion_motorcycles(promotion_id)").eq("id", ids.activeId).single()
     expect(after.data?.short_description).toBe("Diimport")
+    expect((await service.from("motorcycles").select("cash_final_sen, insurance_max_sen").eq("id", ids.activeId).single()).data).toEqual({ cash_final_sen: 1_100_000, insurance_max_sen: 50_000 })
     expect(after.data?.motorcycle_prices).toMatchObject({ selling_price_sen: 1_300_000 })
     expect(after.data?.promotion_motorcycles).toHaveLength(1)
     expect((await service.from("motorcycles").select("model").eq("id", ids.inactiveId).single()).data?.model).toBe("Hidden 125")
@@ -67,6 +70,8 @@ describe("commit_import / rollback_import", () => {
     expect((await owner.rpc("rollback_import", { p_job_id: job })).error).toBeNull()
     const restored = await service.from("motorcycles").select("*, motorcycle_prices(selling_price_sen), promotion_motorcycles(promotion_id)").eq("id", ids.activeId).single()
     expect(restored.data?.short_description).toBe(before.data?.short_description)
+    expect(restored.data?.cash_price_sen).toBe(before.data?.cash_price_sen)
+    expect(restored.data?.insurance_max_sen).toBe(before.data?.insurance_max_sen)
     expect(restored.data?.motorcycle_prices).toMatchObject({ selling_price_sen: 1_234_567 })
     expect(restored.data?.promotion_motorcycles).toEqual([])
     expect((await service.from("promotions").select("id").eq("title", "TEST Promo Import")).data).toEqual([])

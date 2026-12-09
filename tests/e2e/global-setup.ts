@@ -28,6 +28,8 @@ export async function setup() {
   await service.from("whatsapp_settings").update({ country_code: "60", phone_number: "198765432" }).eq("id", true)
 
   const ids = await seedCatalogue()
+  // PUBLIC cash price (different from the confidential financing price) + insurance range
+  await service.from("motorcycles").update({ cash_price_sen: 1_100_000, cash_discount_sen: 50_000, insurance_min_sen: 35_000, insurance_max_sen: 50_000 }).eq("id", ids.activeId)
   await service.from("motorcycle_specifications").insert([{ motorcycle_id: ids.activeId, label: "Enjin", value: "150cc, 4 lejang", sort_order: 1 }])
   const { data: promo } = await service.from("promotions").insert({ title: "TEST Promo Raya", badge_label: "PERCUMA", description: "Percuma topi keledar" }).select("id").single()
   await service.from("promotion_motorcycles").insert({ promotion_id: promo!.id, motorcycle_id: ids.activeId })

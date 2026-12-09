@@ -24,6 +24,34 @@ describe("import validation", () => {
     expect(r.data).toMatchObject({ brand: "Yamaha", selling_price_sen: 1_150_000, deposit_min_sen: 50_000, deposit_max_sen: 500_000, deposit_step_sen: 10_000, financing_plan_id: PLAN.id, is_active: true })
   })
 
+  it("imports cash price, discount and insurance range (final price is computed by the database)", () => {
+    const [r] = validateImportRows(rows({ brand: "Yamaha", model: "Y16ZR", selling_price: "11500", cash_price: "10500", cash_discount: "500", insurance_min: "350", insurance_max: "500" }), ctx, "upsert")
+    expect(r.errors).toEqual([])
+    expect(r.data).toMatchObject({ cash_price_sen: 1_050_000, cash_discount_sen: 50_000, insurance_min_sen: 35_000, insurance_max_sen: 50_000 })
+    expect(r.data).not.toHaveProperty("cash_final_sen")
+  })
+
+  it("rejects invalid cash and insurance values", () => {
+    const bad = (raw: RawRow) => fields(validateImportRows(rows({ brand: "A", model: "B", selling_price: "5000", ...raw }), ctx, "upsert")[0])
+    expect(bad({ cash_price: "4000", cash_discount: "4000" })).toContain("cash_discount")
+    expect(bad({ cash_discount: "100" })).toContain("cash_discount")
+    expect(bad({ cash_price: "abc" })).toContain("cash_price")
+    expect(bad({ insurance_min: "500", insurance_max: "300" })).toContain("insurance_max")
+    expect(bad({ insurance_max: "300" })).toContain("insurance_min")
+  })
+
+  it("update previews show cash price changes and keep blank cells", () => {
+    const withCash = { ...existing, cash_price_sen: 900_000, cash_discount_sen: 0, insurance_min_sen: 30_000, insurance_max_sen: 45_000 }
+    const [r] = validateImportRows(rows({ brand: "Honda", model: "RS-X", slug: "honda-rs-x", cash_discount: "300" }), { ...ctx, existing: [withCash] }, "update_only")
+    expect(r.errors).toEqual([])
+    expect(r.data).toMatchObject({ cash_discount_sen: 30_000 })
+    expect(r.data).not.toHaveProperty("cash_price_sen")
+    expect(r.changes).toContain("Diskaun tunai: RM0.00 → RM300.00")
+    // discount ≥ existing cash price is refused against the MERGED values
+    const [r2] = validateImportRows(rows({ brand: "Honda", model: "RS-X", slug: "honda-rs-x", cash_discount: "9000" }), { ...ctx, existing: [withCash] }, "update_only")
+    expect(fields(r2)).toContain("cash_discount")
+  })
+
   it("detects missing mandatory fields", () => {
     const [r] = validateImportRows(rows({ brand: "", model: "X", selling_price: "" }), ctx, "upsert")
     expect(fields(r)).toEqual(expect.arrayContaining(["brand", "selling_price"]))
