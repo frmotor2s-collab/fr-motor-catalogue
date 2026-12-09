@@ -67,6 +67,7 @@ export async function SiteFooter() {
           <ul className="mt-4 space-y-2 text-sm">
             <li><Link href="/katalog" className="hover:text-white">Katalog Motor</Link></li>
             <li><Link href="/promosi" className="hover:text-white">Promosi</Link></li>
+            <li><Link href="/info-permohonan" className="hover:text-white">Info Permohonan</Link></li>
             <li><Link href="/hubungi" className="hover:text-white">Hubungi Kami</Link></li>
             <li><Link href="/terma" className="hover:text-white">Terma & Syarat</Link></li>
             <li><Link href="/privasi" className="hover:text-white">Dasar Privasi</Link></li>

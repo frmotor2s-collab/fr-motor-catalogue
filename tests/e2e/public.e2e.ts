@@ -63,6 +63,29 @@ describe("public pages", () => {
     await page.close()
   })
 
+  it("Info Permohonan is reachable from the menu on desktop and mobile", async () => {
+    const desk = await browser.newPage({ baseURL: BASE, viewport: { width: 1280, height: 800 } })
+    await desk.goto("/katalog")
+    await desk.getByRole("navigation", { name: "Navigasi utama" }).getByRole("link", { name: "Info Permohonan" }).click()
+    await desk.waitForURL(/\/info-permohonan$/)
+    const body = await desk.locator("main").innerText()
+    expect(body).toContain("Syarat Asas Permohonan")
+    expect(body).toContain("Wajib bekerja dengan syarikat yang berdaftar.")
+    expect(body).toContain("Nama tidak disenarai hitam (Blacklist).")
+    expect(body).toContain("transaksi bank atau caruman KWSP")
+    expect(body).toContain("Kelulusan tertakluk kepada penilaian dan syarat pihak pembiayaan.")
+    await desk.close()
+
+    const mob = await browser.newPage({ baseURL: BASE, viewport: { width: 390, height: 800 } })
+    await mob.goto("/motor/test-alpha-150")
+    await mob.getByRole("button", { name: "Buka menu" }).click()
+    await mob.locator("#mobile-menu").getByRole("link", { name: "Info Permohonan" }).click()
+    await mob.waitForURL(/\/info-permohonan$/)
+    expect(await mob.getByRole("heading", { level: 1 }).innerText()).toBe("Info Permohonan")
+    await mob.screenshot({ path: "test-results/mobile-info-permohonan.png", fullPage: true })
+    await mob.close()
+  })
+
   it("inactive or unknown motorcycles return 404", async () => {
     expect((await fetch(`${BASE}/motor/test-hidden-125`)).status).toBe(404)
     expect((await fetch(`${BASE}/motor/tiada-langsung`)).status).toBe(404)
@@ -122,7 +145,7 @@ describe("public pages", () => {
   it("no confidential value in any public page source or response", async () => {
     const page = await browser.newPage({ baseURL: BASE })
     const rec = recordResponses(page)
-    for (const p of ["/", "/katalog", "/promosi", "/hubungi", "/terma", "/privasi", "/sitemap.xml", "/robots.txt"]) {
+    for (const p of ["/", "/katalog", "/promosi", "/info-permohonan", "/hubungi", "/terma", "/privasi", "/sitemap.xml", "/robots.txt"]) {
       await page.goto(p)
       expect(findLeaks(await page.content()), p).toEqual([])
     }
@@ -220,7 +243,7 @@ describe("responsive layout (no horizontal scrolling)", () => {
     it(`${width}px`, async () => {
       const ctx = await browser.newContext({ baseURL: BASE, viewport: { width, height: 800 } })
       const page = await ctx.newPage()
-      for (const p of ["/", "/katalog", "/promosi", "/hubungi", "/motor/test-alpha-150", "/admin/login"]) {
+      for (const p of ["/", "/katalog", "/promosi", "/info-permohonan", "/hubungi", "/motor/test-alpha-150", "/admin/login"]) {
         await page.goto(p)
         expect(await noHorizontalOverflow(page), `${p} @${width}`).toBe(true)
         if (width === 390 && (p === "/" || p.startsWith("/motor/"))) {
