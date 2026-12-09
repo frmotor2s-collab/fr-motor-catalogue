@@ -8,24 +8,11 @@ import { loadPlanOptions } from "@/lib/data/admin"
 import { storagePublicUrl } from "@/lib/env"
 import { createClient } from "@/lib/supabase/server"
 
-import { ContentForm } from "../content-form"
-import { DangerZone } from "../danger-zone"
-import { ImageManager } from "../image-manager"
-import { PricingForm } from "../pricing-form"
-import { SpecsForm } from "../specs-form"
+import { MotorcycleEditor } from "../motorcycle-editor"
 
 export const metadata = { title: "Edit motosikal" }
 
-function Section({ title, description, children, id }: { title: string; description?: string; children: React.ReactNode; id?: string }) {
-  return (
-    <Card id={id} className="scroll-mt-20">
-      <h2 className="text-lg font-bold">{title}</h2>
-      {description && <p className="mt-1 mb-4 text-sm text-zinc-500">{description}</p>}
-      {!description && <div className="mb-4" />}
-      {children}
-    </Card>
-  )
-}
+const rmText = (sen: number | null | undefined) => (sen === null || sen === undefined ? "" : String(sen / 100))
 
 export default async function EditMotorcyclePage({ params, searchParams }: {
   params: Promise<{ id: string }>
@@ -46,7 +33,7 @@ export default async function EditMotorcyclePage({ params, searchParams }: {
   if (!m) notFound()
 
   const [{ data: all }, price, plans] = await Promise.all([
-    db.from("motorcycles").select("brand, category"),
+    db.from("motorcycles").select("id, brand, category, is_active, display_order").order("display_order").order("brand").order("model"),
     isOwner ? db.from("motorcycle_prices").select("selling_price_sen").eq("motorcycle_id", id).maybeSingle() : Promise.resolve({ data: null }),
     isOwner ? loadPlanOptions(db) : Promise.resolve([]),
   ])
@@ -56,6 +43,8 @@ export default async function EditMotorcyclePage({ params, searchParams }: {
   const images = [...m.motorcycle_images]
     .sort((a, b) => Number(b.is_primary) - Number(a.is_primary) || a.sort_order - b.sort_order || a.created_at.localeCompare(b.created_at))
     .map((i) => ({ id: i.id, url: storagePublicUrl(i.storage_path)!, alt: i.alt_text, isPrimary: i.is_primary }))
+  const activeOrder = (all ?? []).filter((x) => x.is_active).map((x) => x.id)
+  const position = m.is_active ? activeOrder.indexOf(m.id) + 1 || null : null
   const promos = m.promotion_motorcycles.map((p) => p.promotions).filter(Boolean) as { id: string; title: string; is_active: boolean }[]
 
   return (
@@ -70,55 +59,47 @@ export default async function EditMotorcyclePage({ params, searchParams }: {
         } />
       {(sp.created || sp.duplicated) && (
         <p role="status" className="mb-4 rounded-xl bg-green-50 px-3 py-2 text-sm text-green-800">
-          {sp.created ? "Motosikal dicipta." : "Salinan dicipta (tidak aktif, tanpa gambar)."} {isOwner ? "Seterusnya: tetapkan harga & pembiayaan, spesifikasi dan gambar." : "Seterusnya: spesifikasi dan gambar. Owner perlu menetapkan harga & pembiayaan."}
+          {sp.created ? "Motosikal dicipta." : "Salinan dicipta (tidak aktif, tanpa gambar)."} {isOwner ? "Lengkapkan gambar, spesifikasi, pembiayaan dan harga tunai di bawah, kemudian tekan SIMPAN SEMUA." : "Lengkapkan gambar dan spesifikasi di bawah, kemudian tekan SIMPAN SEMUA. Owner perlu menetapkan harga & pembiayaan."}
         </p>
       )}
 
-      <div className="space-y-6">
-        <Section title="Maklumat asas">
-          <ContentForm brands={brands} categories={categories} values={{
-            id: m.id, brand: m.brand, model: m.model, slug: m.slug, category: m.category,
-            short_description: m.short_description, description: m.description, whatsapp_message: m.whatsapp_message,
-            display_order: m.display_order, is_active: m.is_active,
-          }} />
-        </Section>
-
-        {isOwner ? (
-          <Section id="harga" title="Harga & pembiayaan (sulit)" description="Hanya Owner boleh menukar bahagian ini. Harga jualan pembiayaan kekal sulit; harga tunai dan anggaran insurans dipaparkan kepada pelanggan.">
-            <PricingForm id={m.id} plans={plans} values={{
-              selling_price_sen: price.data?.selling_price_sen ?? null, deposit_min_sen: m.deposit_min_sen,
-              deposit_max_sen: m.deposit_max_sen, deposit_step_sen: m.deposit_step_sen, financing_plan_id: m.financing_plan_id,
-              cash_price_sen: m.cash_price_sen, cash_discount_sen: m.cash_discount_sen,
-              insurance_min_sen: m.insurance_min_sen, insurance_max_sen: m.insurance_max_sen,
-            }} />
-          </Section>
-        ) : (
-          <Section title="Harga & pembiayaan">
-            <p className="text-sm text-zinc-600">Ditetapkan oleh Owner.</p>
-          </Section>
-        )}
-
-        <Section title="Gambar" description="Gambar utama dipaparkan pada kad katalog. Gambar lain dipaparkan dalam galeri.">
-          <ImageManager motorcycleId={m.id} name={name} images={images} />
-        </Section>
-
-        <Section title="Spesifikasi">
-          <SpecsForm id={m.id} specs={[...m.motorcycle_specifications].sort((a, b) => a.sort_order - b.sort_order).map(({ label, value }) => ({ label, value }))} />
-        </Section>
-
-        <Section title="Promosi" description="Promosi diurus di menu Promosi; pilih motosikal yang terlibat di sana.">
-          {promos.length === 0 ? <p className="text-sm text-zinc-500">Tiada promosi.</p> : (
-            <ul className="space-y-1 text-sm">
-              {promos.map((p) => <li key={p.id}><Link href={`/admin/promosi/${p.id}`} className="font-medium underline">{p.title}</Link> {p.is_active ? <Badge tone="green">Aktif</Badge> : <Badge>Tidak aktif</Badge>}</li>)}
-            </ul>
-          )}
-          <Link href="/admin/promosi/baru" className="mt-3 inline-block text-sm font-semibold underline">Cipta promosi baharu</Link>
-        </Section>
-
-        <Section title="Tindakan">
-          <DangerZone id={m.id} name={name} active={m.is_active} canDelete={isOwner} />
-        </Section>
-      </div>
+      <MotorcycleEditor
+        isOwner={isOwner}
+        brands={brands}
+        categories={categories}
+        plans={plans}
+        images={images}
+        position={position}
+        initial={{
+          id: m.id,
+          content: {
+            brand: m.brand, model: m.model, slug: m.slug, category: m.category, short_description: m.short_description,
+            description: m.description, whatsapp_message: m.whatsapp_message, is_active: m.is_active,
+          },
+          stock: { stock_status: m.stock_status ?? "", preorder_wait: m.preorder_wait ?? "", stock_note: m.stock_note ?? "" },
+          specs: [...m.motorcycle_specifications].sort((a, b) => a.sort_order - b.sort_order).map(({ label, value }) => ({ label, value })),
+          pricing: isOwner
+            ? {
+                selling_price: rmText(price.data?.selling_price_sen), deposit_min: rmText(m.deposit_min_sen),
+                deposit_max: rmText(m.deposit_max_sen), deposit_step: rmText(m.deposit_step_sen),
+                cash_price: rmText(m.cash_price_sen), cash_discount: m.cash_discount_sen ? rmText(m.cash_discount_sen) : "",
+                insurance_min: rmText(m.insurance_min_sen), insurance_max: rmText(m.insurance_max_sen),
+              }
+            : null,
+        }}
+        extra={
+          <Card>
+            <h2 className="text-lg font-bold">Promosi</h2>
+            <p className="mt-1 mb-3 text-sm text-zinc-500">Promosi diurus di menu Promosi; pilih motosikal yang terlibat di sana.</p>
+            {promos.length === 0 ? <p className="text-sm text-zinc-500">Tiada promosi.</p> : (
+              <ul className="space-y-1 text-sm">
+                {promos.map((p) => <li key={p.id}><Link href={`/admin/promosi/${p.id}`} className="font-medium underline">{p.title}</Link> {p.is_active ? <Badge tone="green">Aktif</Badge> : <Badge>Tidak aktif</Badge>}</li>)}
+              </ul>
+            )}
+            <Link href="/admin/promosi/baru" className="mt-3 inline-block text-sm font-semibold underline">Cipta promosi baharu</Link>
+          </Card>
+        }
+      />
     </>
   )
 }

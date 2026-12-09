@@ -60,10 +60,11 @@ export function ImageManager({ motorcycleId, name, images }: { motorcycleId: str
                 <Image src={img.url} alt={img.alt} fill sizes="300px" className="object-contain" />
                 {img.isPrimary && <span className="absolute top-2 left-2"><Badge tone="blue">Gambar utama</Badge></span>}
               </div>
-              <form className="mt-2 flex gap-2" action={(fd) => run(() => updateImageAlt(img.id, motorcycleId, String(fd.get("alt") ?? "")))}>
-                <input name="alt" defaultValue={img.alt} maxLength={200} aria-label="Teks alternatif" placeholder="Teks alternatif" className={`${inputClass} min-h-9 text-xs`} />
-                <Button size="sm" variant="secondary" disabled={pending}>Simpan</Button>
-              </form>
+              {/* Like every image action, the alt text is saved immediately (on leaving the field). */}
+              <input name="alt" defaultValue={img.alt} maxLength={200} aria-label="Teks alternatif" placeholder="Teks alternatif (disimpan automatik)"
+                className={`${inputClass} mt-2 min-h-9 text-xs`}
+                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur() } }}
+                onBlur={(e) => { const v = e.currentTarget.value; if (v !== img.alt) run(() => updateImageAlt(img.id, motorcycleId, v)) }} />
               <div className="mt-2 flex flex-wrap gap-1">
                 {!img.isPrimary && <Button size="sm" variant="secondary" disabled={pending} onClick={() => run(() => setPrimaryImage(img.id, motorcycleId))}><Star className="size-3.5" /> Jadikan utama</Button>}
                 <Button size="sm" variant="ghost" disabled={pending || i === 0} onClick={() => run(() => moveImage(img.id, motorcycleId, -1))} aria-label="Ke kiri"><ArrowLeft className="size-3.5" /></Button>

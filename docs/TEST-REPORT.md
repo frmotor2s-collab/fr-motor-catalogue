@@ -12,9 +12,9 @@
 | `npm run typecheck` | ✅ |
 | `npm run build` | ✅ all routes compile; public pages use ISR (5 min) |
 | `npm audit` | ✅ 0 vulnerabilities |
-| Unit tests (`npm test`) | ✅ 40 / 40 |
-| Database integration (`npm run test:db`) | ✅ 26 / 26 |
-| Browser e2e (`npm run test:e2e`) | ✅ 28 / 28 |
+| Unit tests (`npm test`) | ✅ 47 / 47 |
+| Database integration (`npm run test:db`) | ✅ 38 / 38 |
+| Browser e2e (`npm run test:e2e`) | ✅ 30 / 30 |
 
 **Failed tests: none.**
 
