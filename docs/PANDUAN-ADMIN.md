@@ -41,36 +41,57 @@ Owner terakhir yang aktif tidak boleh dinyahaktifkan.
    - Pilih tempoh yang ditawarkan (12/24/36/48/60 atau tambah tempoh lain).
    - Kotak **pratonton** di bawah borang mengira contoh, supaya anda boleh semak dengan kalkulator penyedia sebelum menyimpan.
 
-## Menambah motosikal
+## Menambah & mengedit motosikal
 
-1. **Motosikal → Tambah motosikal**. Isi jenama, model, kategori dan penerangan, kemudian tekan **Cipta motosikal**.
-   Motosikal baharu **tidak aktif**, jadi belum dipaparkan di laman awam.
-2. **Harga & pembiayaan** (Owner):
-   - Harga jualan dalaman (sulit)
-   - Deposit minimum dan maksimum
-   - Gandaan deposit (cth RM100)
-
-   Deposit maksimum mesti kurang daripada harga jualan.
-   Jadual pratonton di bawah borang menunjukkan ansuran **semua pelan aktif** (hijau = paling jimat bagi tempoh itu).
-   **Harga tunai & insurans** (Owner, dalam bahagian yang sama). Maklumat ini **dipaparkan** kepada pelanggan:
-   - **Harga tunai asal**: harga besar, tidak termasuk insurans.
-   - **Diskaun tunai** dalam RM. **Harga tunai akhir** dikira automatik (harga asal − diskaun).
-   - **Anggaran insurans minimum dan maksimum**: julat ikut umur penunggang. Isi minimum sahaja jika ada satu nilai.
-
-   Harga jualan pembiayaan **kekal sulit** dan hanya digunakan oleh kalkulator. Mesej WhatsApp tidak menyebut harga tunai.
-3. **Spesifikasi**: tambah baris (cth *Enjin: 150cc, 4 lejang*). Tukar susunan dengan anak panah.
+1. **Motosikal → Tambah motosikal**. Isi jenama, model, kategori, penerangan dan **status stok**, kemudian tekan **Cipta motosikal**.
+   - Motosikal baharu diletakkan di **hujung Susunan Katalog**.
+   - Jika kotak *Aktif* tidak ditanda, motosikal belum dipaparkan di laman awam.
+2. Anda dibawa ke **halaman edit**. **Semua maklumat satu model ada di satu halaman**, dengan **satu butang SIMPAN SEMUA** (sentiasa di bawah skrin):
+   - **A. Maklumat motosikal**: jenama, nama model, kategori, slug, penerangan, mesej WhatsApp, **Aktif**, **status stok**, gambar dan spesifikasi.
+   - **B. Maklumat pembiayaan** (Owner, sulit): harga jualan pembiayaan, deposit minimum/maksimum dan gandaan deposit.
+     - Deposit maksimum mesti kurang daripada harga jualan.
+     - Jadual pratonton menunjukkan ansuran **semua pelan aktif** (hijau = paling jimat bagi tempoh itu).
+     - Tempoh dan kadar ditetapkan di **Pelan Pembiayaan**.
+   - **C. Harga tunai & insurans** (Owner). Maklumat ini **dipaparkan** kepada pelanggan:
+     - **Harga tunai asal**: harga besar, tidak termasuk insurans.
+     - **Diskaun tunai** dalam RM. **Harga tunai akhir** dikira automatik (harga asal − diskaun).
+     - **Anggaran insurans minimum dan maksimum**: julat ikut umur penunggang. Isi minimum sahaja jika ada satu nilai.
+3. Tekan **SIMPAN SEMUA**.
+   - Semua bahagian disemak dahulu, kemudian disimpan **serentak dalam satu transaksi**.
+   - Jika ada ralat (cth deposit maksimum terlalu tinggi), **tiada apa-apa disimpan**. Medan yang salah ditanda merah, dan semua yang anda taip **kekal di skrin** untuk dibetulkan.
+   - Mesej **"Semua perubahan disimpan"** hanya keluar apabila semuanya berjaya.
+   - Butang tidak boleh ditekan dua kali semasa menyimpan.
+   - Jika ada perubahan belum disimpan, bar bawah menunjukkan **"Ada perubahan belum disimpan"**. Laman akan bertanya dahulu jika anda cuba keluar.
 4. **Gambar**: klik kawasan muat naik dan pilih satu atau beberapa fail (JPG/PNG/WebP/AVIF).
-   - Gambar besar dikecilkan secara automatik.
-   - Tetapkan **Gambar utama** dan isi teks alternatif (penting untuk SEO).
+   - Gambar **disimpan serta-merta** semasa dimuat naik, dipadam, disusun atau bila teks alternatif diubah. Tidak perlu tekan SIMPAN SEMUA.
+   - Gambar besar dikecilkan secara automatik. Saiz disyorkan: 1600 × 1200 (4:3).
    - Hanya muat naik gambar yang anda miliki atau mendapat kebenaran untuk digunakan, dan pastikan gambar betul untuk model tersebut.
-5. Tekan **Aktifkan**. Motosikal kini dipaparkan di katalog (dalam beberapa saat).
 
-**Nyahaktif** menyembunyikan motosikal tanpa memadamnya. **Padam kekal** juga memadam gambar, spesifikasi dan harga, dan tidak boleh dibatalkan.
-**Duplikasi** menyalin maklumat, spesifikasi dan harga (tanpa gambar) sebagai motosikal baharu yang tidak aktif. Ini sesuai untuk varian warna atau model.
+**Nyahtanda *Aktif*** dan simpan untuk menyembunyikan motosikal tanpa memadamnya. **Padam kekal** juga memadam gambar, spesifikasi dan harga, dan tidak boleh dibatalkan.
+**Duplikasi** menyalin maklumat, status stok, spesifikasi dan harga (tanpa gambar) sebagai motosikal baharu yang tidak aktif, di hujung susunan.
+Kedua-dua butang hanya boleh ditekan selepas perubahan disimpan.
+
+## Status stok
+
+Setiap model boleh ditetapkan sebagai **READY STOCK**, **PRE-ORDER** atau **OUT OF STOCK** (status sahaja, bukan kiraan inventori).
+- **PRE-ORDER**: isi **Anggaran tempoh menunggu** (wajib, cth *2–4 minggu*) dan **Catatan pre-order** (pilihan). Kedua-duanya dipaparkan di halaman motor.
+- **READY STOCK / OUT OF STOCK**: hanya label dipaparkan. Tempoh dan catatan pre-order dibuang secara automatik.
+- Label dipaparkan pada kad katalog (penjuru kanan atas gambar) dan di bawah nama model di halaman motor.
+- Motosikal lama yang belum ditetapkan statusnya tidak menunjukkan sebarang label. Status perlu dipilih kali pertama anda tekan SIMPAN SEMUA.
+
+## Susunan Katalog
+
+Menu **Susunan Katalog** menyenaraikan semua model **aktif** mengikut susunan di katalog pelanggan (nombor 1 = paling atas).
+1. **Seret** pemegang (⋮⋮) untuk mengalih model. Di telefon, tekan dan tahan sekejap sebelum menyeret. Atau guna butang **↑ ↓**.
+2. Nombor turutan berubah secara automatik.
+3. Tekan **Simpan Susunan**. Katalog pelanggan dikemas kini dalam beberapa saat, dan susunan kekal selepas refresh atau log masuk semula.
+- **Batal** mengembalikan susunan terakhir yang disimpan.
+- Model **tidak aktif** disenaraikan berasingan dan tidak menjejaskan susunan model lain.
+- Jika ada model diaktifkan atau ditambah oleh orang lain semasa anda menyusun, simpanan ditolak dengan mesej yang jelas. Muat semula halaman dan susun semula.
 
 ## Mengemas kini harga
 
-- **Satu motosikal:** Motosikal → pilih motosikal → *Harga & pembiayaan* → **Simpan harga & pembiayaan**.
+- **Satu motosikal:** Motosikal → pilih motosikal → ubah bahagian B/C → **SIMPAN SEMUA**.
 - **Banyak motosikal sekaligus (Excel):**
   1. **Import Excel → Eksport katalog semasa**. Fail ini mengandungi harga, jadi simpan dengan selamat.
   2. Ubah lajur `selling_price` (harga pembiayaan, sulit), `cash_price`, `cash_discount`, `insurance_min` atau `insurance_max`. **Jangan ubah lajur `slug`**, kerana ia digunakan untuk padanan.

@@ -7,6 +7,7 @@ import { buildWhatsAppUrl, fillTemplate, type WhatsAppConfig } from "@/lib/whats
 
 import { CashPriceLine } from "./cash-price"
 import { MotoImage } from "./moto-image"
+import { StockBadge } from "./stock-status"
 import { WhatsAppLink } from "./whatsapp-link"
 
 export function MotorcycleCard({
@@ -35,6 +36,7 @@ export function MotorcycleCard({
             {promo.badge}
           </span>
         )}
+        <StockBadge stock={item.stock} className="absolute top-3 right-3" />
       </Link>
       <div className="flex flex-1 flex-col gap-3 p-4 sm:p-5">
         <div>

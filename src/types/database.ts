@@ -452,8 +452,11 @@ export type Database = {
           insurance_min_sen: number | null;
           is_active: boolean;
           model: string;
+          preorder_wait: string | null;
           short_description: string;
           slug: string;
+          stock_note: string | null;
+          stock_status: Database["public"]["Enums"]["stock_status"] | null;
           updated_at: string;
           updated_by: string | null;
           whatsapp_message: string;
@@ -478,8 +481,11 @@ export type Database = {
           insurance_min_sen?: number | null;
           is_active?: boolean;
           model: string;
+          preorder_wait?: string | null;
           short_description?: string;
           slug: string;
+          stock_note?: string | null;
+          stock_status?: Database["public"]["Enums"]["stock_status"] | null;
           updated_at?: string;
           updated_by?: string | null;
           whatsapp_message?: string;
@@ -503,8 +509,11 @@ export type Database = {
           insurance_min_sen?: number | null;
           is_active?: boolean;
           model?: string;
+          preorder_wait?: string | null;
           short_description?: string;
           slug?: string;
+          stock_note?: string | null;
+          stock_status?: Database["public"]["Enums"]["stock_status"] | null;
           updated_at?: string;
           updated_by?: string | null;
           whatsapp_message?: string;
@@ -769,11 +778,16 @@ export type Database = {
       is_owner: { Args: Record<PropertyKey, never>; Returns: boolean };
       motorcycle_is_active: { Args: { p_id: string }; Returns: boolean };
       promotion_is_live: { Args: { p_id: string }; Returns: boolean };
+      reorder_motorcycles: { Args: { p_ids: string[] }; Returns: number };
       replace_specifications: {
         Args: { p_motorcycle_id: string; p_specs: Json };
         Returns: undefined;
       };
       rollback_import: { Args: { p_job_id: string }; Returns: Json };
+      save_motorcycle_all: {
+        Args: { p_content: Json; p_motorcycle_id: string; p_pricing?: Json; p_specs: Json };
+        Returns: undefined;
+      };
       save_motorcycle_pricing: {
         Args: {
           p_cash_discount_sen?: number;
@@ -799,6 +813,7 @@ export type Database = {
       import_mode: "insert_only" | "update_only" | "upsert";
       import_status: "staged" | "committed" | "rolled_back" | "cancelled";
       rounding_mode: "nearest" | "up" | "down";
+      stock_status: "ready_stock" | "pre_order" | "out_of_stock";
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -923,6 +938,7 @@ export const Constants = {
       import_mode: ["insert_only", "update_only", "upsert"],
       import_status: ["staged", "committed", "rolled_back", "cancelled"],
       rounding_mode: ["nearest", "up", "down"],
+      stock_status: ["ready_stock", "pre_order", "out_of_stock"],
     },
   },
 } as const;

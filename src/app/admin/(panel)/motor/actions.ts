@@ -8,7 +8,13 @@ import { dbErrorMessage, type ActionState } from "@/lib/action-state"
 import { checkAdmin } from "@/lib/auth"
 import { revalidatePublic } from "@/lib/server/revalidate"
 import { createClient } from "@/lib/supabase/server"
-import { fieldErrors, motorcycleContentSchema, motorcyclePricingSchema } from "@/lib/validation/motorcycle"
+import {
+  fieldErrors,
+  motorcycleContentSchema,
+  motorcyclePricingSchema,
+  motorcycleStockSchema,
+  specificationsSchema,
+} from "@/lib/validation/motorcycle"
 
 const Id = z.uuid()
 
@@ -21,103 +27,104 @@ function contentFromForm(fd: FormData) {
     short_description: fd.get("short_description"),
     description: fd.get("description"),
     whatsapp_message: fd.get("whatsapp_message"),
-    display_order: fd.get("display_order"),
+    display_order: 0, // appended to the end of the catalogue by the database
     is_active: fd.get("is_active") === "1",
   })
 }
 
-/** Create (no id) or update a motorcycle's CONTENT. Staff and Owner. */
-export async function saveMotorcycleContent(_prev: ActionState, fd: FormData): Promise<ActionState> {
+/** CREATE a motorcycle (Staff and Owner). Editing uses saveMotorcycleAll. */
+export async function createMotorcycle(_prev: ActionState, fd: FormData): Promise<ActionState> {
   const admin = await checkAdmin()
   if (typeof admin === "string") return { ok: false, message: admin }
 
   const parsed = contentFromForm(fd)
-  if (!parsed.success) return { ok: false, message: "Sila semak medan yang bertanda.", fieldErrors: fieldErrors(parsed.error) }
-
-  const db = await createClient()
-  const idRaw = fd.get("id")
-  if (idRaw) {
-    const id = Id.safeParse(idRaw)
-    if (!id.success) return { ok: false, message: "ID tidak sah." }
-    const { error } = await db.from("motorcycles").update(parsed.data).eq("id", id.data)
-    if (error) return { ok: false, message: dbErrorMessage(error) }
-    revalidatePublic()
-    revalidatePath(`/admin/motor/${id.data}`)
-    return { ok: true, message: "Maklumat motosikal disimpan." }
+  const stock = motorcycleStockSchema.safeParse({
+    stock_status: fd.get("stock_status"),
+    preorder_wait: fd.get("preorder_wait"),
+    stock_note: fd.get("stock_note"),
+  })
+  if (!parsed.success || !stock.success) {
+    return {
+      ok: false,
+      message: "Sila semak medan yang bertanda.",
+      fieldErrors: { ...(parsed.success ? {} : fieldErrors(parsed.error)), ...(stock.success ? {} : fieldErrors(stock.error)) },
+    }
   }
 
-  // New motorcycles start inactive until they have been reviewed, unless ticked.
-  const { data, error } = await db.from("motorcycles").insert(parsed.data).select("id").single()
+  const db = await createClient()
+  const { data, error } = await db.from("motorcycles").insert({ ...parsed.data, ...stock.data }).select("id").single()
   if (error) return { ok: false, message: dbErrorMessage(error) }
   revalidatePublic()
   redirect(`/admin/motor/${data.id}?created=1`)
 }
 
-/** Selling price, deposit rules and financing plan. OWNER ONLY. */
-export async function saveMotorcyclePricing(_prev: ActionState, fd: FormData): Promise<ActionState> {
-  const admin = await checkAdmin("owner")
-  if (typeof admin === "string") return { ok: false, message: admin }
-  const id = Id.safeParse(fd.get("id"))
-  if (!id.success) return { ok: false, message: "ID tidak sah." }
-
-  const parsed = motorcyclePricingSchema.safeParse({
-    selling_price: fd.get("selling_price"),
-    deposit_min: fd.get("deposit_min"),
-    deposit_max: fd.get("deposit_max"),
-    deposit_step: fd.get("deposit_step"),
-    financing_plan_id: fd.get("financing_plan_id"),
-    cash_price: fd.get("cash_price"),
-    cash_discount: fd.get("cash_discount"),
-    insurance_min: fd.get("insurance_min"),
-    insurance_max: fd.get("insurance_max"),
-  })
-  if (!parsed.success) return { ok: false, message: "Sila semak medan yang bertanda.", fieldErrors: fieldErrors(parsed.error) }
-
-  const p = parsed.data
-  const db = await createClient()
-  const { error } = await db.rpc("save_motorcycle_pricing", {
-    p_motorcycle_id: id.data,
-    p_selling_price_sen: p.selling_price_sen,
-    p_deposit_min_sen: p.deposit_min_sen,
-    p_deposit_max_sen: p.deposit_max_sen,
-    p_deposit_step_sen: p.deposit_step_sen,
-    p_financing_plan_id: p.financing_plan_id as string,
-    p_cash_price_sen: p.cash_price_sen as number,
-    p_cash_discount_sen: p.cash_discount_sen,
-    p_insurance_min_sen: p.insurance_min_sen as number,
-    p_insurance_max_sen: p.insurance_max_sen as number,
-  })
-  if (error) return { ok: false, message: dbErrorMessage(error) }
-  revalidatePublic()
-  revalidatePath(`/admin/motor/${id.data}`)
-  return { ok: true, message: "Harga dan pembiayaan disimpan." }
+/** Everything the single "SIMPAN SEMUA" button sends. Money is ringgit text, as typed. */
+export type SaveAllInput = {
+  id: string
+  content: {
+    brand: string; model: string; slug: string; category: string; short_description: string
+    description: string; whatsapp_message: string; is_active: boolean
+  }
+  stock: { stock_status: string; preorder_wait: string; stock_note: string }
+  specs: { label: string; value: string }[]
+  /** Owner only. Omitted by Staff (pricing is then left untouched). */
+  pricing?: {
+    selling_price: string; deposit_min: string; deposit_max: string; deposit_step: string
+    cash_price: string; cash_discount: string; insurance_min: string; insurance_max: string
+  }
 }
 
-const Specs = z
-  .array(z.object({ label: z.string().trim().min(1).max(80), value: z.string().trim().min(1).max(300) }))
-  .max(60)
-
-export async function saveSpecifications(_prev: ActionState, fd: FormData): Promise<ActionState> {
+/**
+ * Validates EVERY section, then saves content + stock + specifications
+ * (+ pricing for the Owner) in ONE database transaction (save_motorcycle_all).
+ * Either everything is saved or nothing is.
+ */
+export async function saveMotorcycleAll(input: SaveAllInput): Promise<ActionState & { slug?: string }> {
   const admin = await checkAdmin()
   if (typeof admin === "string") return { ok: false, message: admin }
-  const id = Id.safeParse(fd.get("id"))
+  const id = Id.safeParse(input?.id)
   if (!id.success) return { ok: false, message: "ID tidak sah." }
+  if (input.pricing && admin.role !== "owner") return { ok: false, message: "Hanya Owner boleh menukar harga dan pembiayaan." }
 
-  const labels = fd.getAll("spec_label").map(String)
-  const values = fd.getAll("spec_value").map(String)
-  const rows = labels
-    .map((label, i) => ({ label: label.trim(), value: (values[i] ?? "").trim() }))
-    .filter((r) => r.label || r.value)
-  if (rows.some((r) => !r.label || !r.value)) return { ok: false, message: "Setiap baris spesifikasi perlu label dan nilai." }
-  const parsed = Specs.safeParse(rows)
-  if (!parsed.success) return { ok: false, message: "Label maksimum 80 aksara, nilai maksimum 300 aksara, maksimum 60 baris." }
+  const content = motorcycleContentSchema.safeParse({ ...input.content, display_order: 0 })
+  const stock = motorcycleStockSchema.safeParse(input.stock ?? {})
+  const specs = specificationsSchema.safeParse(input.specs ?? [])
+  const pricing = input.pricing
+    ? motorcyclePricingSchema.safeParse({ ...input.pricing, financing_plan_id: null })
+    : null
+
+  const errors: Record<string, string> = {
+    ...(content.success ? {} : fieldErrors(content.error)),
+    ...(stock.success ? {} : fieldErrors(stock.error)),
+    ...(specs.success ? {} : { specs: specs.error.issues[0]?.message ?? "Spesifikasi tidak sah." }),
+    ...(pricing && !pricing.success ? fieldErrors(pricing.error) : {}),
+  }
+  if (!content.success || !stock.success || !specs.success || (pricing && !pricing.success)) {
+    return { ok: false, message: `Tiada apa-apa disimpan. Sila betulkan ${Object.keys(errors).length} medan yang bertanda.`, fieldErrors: errors }
+  }
+
+  const { display_order: _ignored, ...c } = content.data
+  void _ignored
+  let p_pricing: Record<string, number | null> | undefined
+  if (pricing?.success) {
+    const { financing_plan_id: _plan, ...rest } = pricing.data
+    void _plan
+    p_pricing = rest
+  }
 
   const db = await createClient()
-  const { error } = await db.rpc("replace_specifications", { p_motorcycle_id: id.data, p_specs: parsed.data })
-  if (error) return { ok: false, message: dbErrorMessage(error) }
+  const { error } = await db.rpc("save_motorcycle_all", {
+    p_motorcycle_id: id.data,
+    p_content: { ...c, ...stock.data },
+    p_specs: specs.data,
+    ...(p_pricing && { p_pricing }),
+  })
+  if (error) return { ok: false, message: `Tiada apa-apa disimpan. ${dbErrorMessage(error)}` }
+
   revalidatePublic()
   revalidatePath(`/admin/motor/${id.data}`)
-  return { ok: true, message: "Spesifikasi disimpan." }
+  revalidatePath("/admin/motor")
+  return { ok: true, message: "Semua perubahan disimpan.", slug: c.slug }
 }
 
 export async function setMotorcycleActive(id: string, active: boolean): Promise<ActionState> {
@@ -162,8 +169,10 @@ export async function duplicateMotorcycle(id: string): Promise<ActionState> {
     .from("motorcycles")
     .insert({
       brand: src.brand, model, slug, category: src.category, short_description: src.short_description,
-      description: src.description, whatsapp_message: src.whatsapp_message, display_order: src.display_order,
+      description: src.description, whatsapp_message: src.whatsapp_message,
+      display_order: 0, // appended at the end of the catalogue
       is_active: false,
+      stock_status: src.stock_status, preorder_wait: src.preorder_wait, stock_note: src.stock_note,
       ...(isOwner && {
         financing_plan_id: src.financing_plan_id, deposit_min_sen: src.deposit_min_sen,
         deposit_max_sen: src.deposit_max_sen, deposit_step_sen: src.deposit_step_sen,

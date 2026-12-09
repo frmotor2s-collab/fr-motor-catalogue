@@ -4,6 +4,7 @@ import { notFound } from "next/navigation"
 import { ChevronLeft, Tag } from "lucide-react"
 
 import { Gallery } from "@/components/public/gallery"
+import { PreorderInfo, SCHEMA_AVAILABILITY, StockBadge } from "@/components/public/stock-status"
 import { CashPriceBlock } from "@/components/public/cash-price"
 import { LoanCalculator } from "@/components/public/loan-calculator"
 import { promotionValidity } from "@/components/public/promotion-card"
@@ -56,7 +57,7 @@ export default async function MotorcyclePage({ params }: Params) {
     url: `${getSiteUrl()}/motor/${m.slug}`,
     ...(m.images.length > 0 && { image: m.images.map((i) => i.url) }),
     ...(m.cash && {
-      offers: { "@type": "Offer", priceCurrency: "MYR", price: (m.cash.finalSen / 100).toFixed(2), availability: "https://schema.org/InStock" },
+      offers: { "@type": "Offer", priceCurrency: "MYR", price: (m.cash.finalSen / 100).toFixed(2), availability: SCHEMA_AVAILABILITY[m.stock?.status ?? "ready_stock"] },
     }),
   }
 
@@ -79,7 +80,9 @@ export default async function MotorcyclePage({ params }: Params) {
             {m.brand}{m.category && <> · {m.category}</>}
           </p>
           <h1 className="mt-1 text-3xl font-black text-ink sm:text-4xl">{name}</h1>
+          {m.stock && <StockBadge stock={m.stock} className="mt-2 text-xs" />}
           {m.shortDescription && <p className="mt-3 text-zinc-600">{m.shortDescription}</p>}
+          <PreorderInfo stock={m.stock} />
 
           <CashPriceBlock cash={m.cash} insurance={m.insurance} />
 

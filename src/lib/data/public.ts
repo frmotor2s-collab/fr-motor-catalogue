@@ -3,6 +3,7 @@ import "server-only"
 import { cache } from "react"
 
 import { storagePublicUrl } from "@/lib/env"
+import { mapStock, type StockInfo } from "@/lib/stock"
 import { getStartingQuotes, type PlanQuotes, type StartingQuote } from "@/lib/server/quote"
 import { createPublicClient } from "@/lib/supabase/public"
 import type { Database } from "@/types/database"
@@ -41,6 +42,7 @@ export type CatalogueItem = {
   startingQuote: StartingQuote | null
   cash: CashPrice | null
   insurance: InsuranceEstimate | null
+  stock: StockInfo | null
   displayOrder: number
 }
 
@@ -57,7 +59,7 @@ export type MotorcycleDetail = CatalogueItem & {
 }
 
 const MOTO_COLUMNS =
-  "id, brand, model, slug, category, short_description, display_order, deposit_min_sen, deposit_max_sen, deposit_step_sen, updated_at, cash_price_sen, cash_discount_sen, cash_final_sen, insurance_min_sen, insurance_max_sen"
+  "id, brand, model, slug, category, short_description, display_order, deposit_min_sen, deposit_max_sen, deposit_step_sen, updated_at, cash_price_sen, cash_discount_sen, cash_final_sen, insurance_min_sen, insurance_max_sen, stock_status, preorder_wait, stock_note"
 const IMAGE_EMBED = "motorcycle_images(storage_path, alt_text, is_primary, sort_order)"
 const PROMO_EMBED = "promotion_motorcycles(promotions(id, title, description, badge_label, starts_on, ends_on, display_order))"
 
@@ -152,6 +154,7 @@ export const getCatalogue = cache(async (): Promise<CatalogueItem[]> => {
       promotions: mapPromotions(m.promotion_motorcycles as unknown as PromoRow[]),
       startingQuote: q ? { monthlySen: q.monthlySen, months: q.months, depositSen: q.depositSen } : null,
       ...mapCash(m),
+      stock: mapStock(m),
       displayOrder: m.display_order,
     }
   })
@@ -215,6 +218,7 @@ export const getMotorcycleBySlug = cache(async (slug: string): Promise<Motorcycl
     initialPlans: q?.plans ?? null,
     startingQuote,
     ...mapCash(m),
+    stock: mapStock(m),
     displayOrder: m.display_order,
     updatedAt: m.updated_at,
   }

@@ -6,6 +6,7 @@
 import { z } from "zod"
 
 import { parseRMToSen } from "@/lib/money"
+import { STOCK_STATUSES } from "@/lib/stock"
 import { slugify } from "@/lib/utils"
 
 export const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/
@@ -152,3 +153,35 @@ export function fieldErrors(error: z.ZodError): Record<string, string> {
   }
   return out
 }
+
+/** Stock (availability) status. Pre-order details are kept only for PRE-ORDER. */
+export const motorcycleStockSchema = z
+  .object({
+    stock_status: z.enum(STOCK_STATUSES, { error: "Pilih status stok." }),
+    preorder_wait: text(60),
+    stock_note: text(300),
+  })
+  .superRefine((v, ctx) => {
+    if (v.stock_status === "pre_order" && !v.preorder_wait) {
+      ctx.addIssue({ code: "custom", path: ["preorder_wait"], message: "Isi anggaran tempoh menunggu (cth: 2–4 minggu)." })
+    }
+  })
+  .transform((v) => ({
+    stock_status: v.stock_status,
+    preorder_wait: v.stock_status === "pre_order" ? v.preorder_wait || null : null,
+    stock_note: v.stock_status === "pre_order" ? v.stock_note || null : null,
+  }))
+
+export type MotorcycleStock = z.output<typeof motorcycleStockSchema>
+
+/** Specification rows: blank rows dropped; label and value both required. */
+export const specificationsSchema = z
+  .array(z.object({ label: z.string(), value: z.string() }))
+  .max(200)
+  .transform((rows) => rows.map((r) => ({ label: r.label.trim(), value: r.value.trim() })).filter((r) => r.label || r.value))
+  .superRefine((rows, ctx) => {
+    if (rows.some((r) => !r.label || !r.value)) ctx.addIssue({ code: "custom", message: "Setiap baris spesifikasi perlu label dan nilai." })
+    else if (rows.length > 60) ctx.addIssue({ code: "custom", message: "Maksimum 60 baris spesifikasi." })
+    else if (rows.some((r) => r.label.length > 80 || r.value.length > 300))
+      ctx.addIssue({ code: "custom", message: "Label maksimum 80 aksara, nilai maksimum 300 aksara." })
+  })

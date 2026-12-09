@@ -10,7 +10,7 @@ import { IMPORT_COLUMNS } from "@/lib/excel/columns"
 import { buildXlsx } from "@/lib/excel/xlsx-writer"
 
 import { PASSWORD, service } from "../helpers/fixtures"
-import { BASE, chromium, findLeaks, login } from "./helpers"
+import { BASE, chromium, findLeaks, login, noHorizontalOverflow } from "./helpers"
 
 let browser: Browser
 beforeAll(async () => {
@@ -52,49 +52,117 @@ describe("owner", () => {
   let page: Page
   beforeAll(async () => { page = (await login(browser, "owner@test.frmotor.local")).page })
 
-  it("creates a motorcycle, sets pricing, specs and image, activates, duplicates, deactivates and deletes it", async () => {
+  it("creates a motorcycle, then edits ALL sections on one page with one SIMPAN SEMUA button", async () => {
     await page.goto("/admin/motor/baru")
+    await page.waitForLoadState("networkidle")
     await page.getByLabel("Jenama *").fill("TestBrand")
     await page.getByLabel("Model *").fill("Gamma 200")
     await page.getByLabel("Slug URL").fill("test-gamma-200")
     await page.getByLabel("Kategori").fill("Skuter")
     await page.getByLabel("Penerangan ringkas (kad katalog)").fill("Skuter ujian e2e")
+    await page.getByLabel("PRE-ORDER").check()
+    await page.getByLabel("Anggaran tempoh menunggu *").fill("2–4 minggu")
     await page.getByRole("button", { name: "Cipta motosikal" }).click()
     await page.waitForURL(/created=1/)
     const id = (await motoId("test-gamma-200"))!
     expect(id).toBeTruthy()
+    // new model: stock saved, appended at the END of the catalogue order
+    const created = (await service.from("motorcycles").select("stock_status, preorder_wait, display_order").eq("id", id).single()).data!
+    expect(created).toMatchObject({ stock_status: "pre_order", preorder_wait: "2–4 minggu" })
+    const maxOrder = Math.max(...(await service.from("motorcycles").select("display_order")).data!.map((m) => m.display_order))
+    expect(created.display_order).toBe(maxOrder)
 
-    // pricing (owner only)
-    await page.getByLabel("Harga jualan dalaman (RM) *").fill("15000")
+    // ONE page: A (info + stock + images + specs), B (financing), C (cash) and ONE save button
+    await page.waitForLoadState("networkidle")
+    const saveAll = page.getByRole("button", { name: "SIMPAN SEMUA" })
+    const saveStatus = page.getByTestId("save-status")
+    expect(await page.getByRole("button", { name: /^Simpan (maklumat|harga|spesifikasi)/ }).count()).toBe(0)
+    expect(await saveAll.isDisabled()).toBe(true)
+    await expect.poll(() => saveStatus.innerText()).toContain("Tiada perubahan")
+
+    await page.getByLabel("Penerangan penuh").fill("Penerangan penuh dari borang tunggal")
+    await page.getByLabel("READY STOCK").check()
+    await page.getByLabel("Label 1").fill("Enjin")
+    await page.getByLabel("Nilai 1").fill("200cc")
+    await page.getByLabel("Harga jualan pembiayaan (RM) *").fill("15000")
     await page.getByLabel("Deposit minimum (RM)").fill("500")
-    await page.getByLabel("Deposit maksimum (RM)").fill("5000")
+    await page.getByLabel("Deposit maksimum (RM)").fill("20000") // invalid: ≥ selling price
     await page.getByLabel("Gandaan deposit (RM)").fill("100")
-    // no per-motorcycle plan any more: the owner sees every active plan side by side
     await expect.poll(() => page.locator("table").filter({ hasText: "TEST Plan Jimat" }).filter({ hasText: "TEST Plan A" }).count()).toBe(1)
     await page.getByLabel("Harga tunai asal (RM)").fill("14000")
     await page.getByLabel("Diskaun tunai (RM)").fill("700")
     expect(await page.getByTestId("cash-final-preview").innerText()).toBe("RM13,300.00")
     await page.getByLabel("Anggaran insurans minimum (RM)").fill("350")
     await page.getByLabel("Anggaran insurans maksimum (RM)").fill("500")
-    await page.getByRole("button", { name: "Simpan harga & pembiayaan" }).click()
-    await message(page, /Harga dan pembiayaan disimpan/)
-    expect((await service.from("motorcycles").select("cash_final_sen, insurance_min_sen, insurance_max_sen").eq("id", id).single()).data)
-      .toEqual({ cash_final_sen: 1_330_000, insurance_min_sen: 35_000, insurance_max_sen: 50_000 })
-    expect((await service.from("motorcycle_prices").select("selling_price_sen").eq("motorcycle_id", id).single()).data?.selling_price_sen).toBe(1_500_000)
+    await page.getByLabel("Aktif (dipaparkan di laman awam)").check()
+    await expect.poll(() => saveStatus.innerText()).toContain("belum disimpan")
 
-    // invalid pricing is refused with a clear message
-    await page.getByLabel("Deposit maksimum (RM)").fill("20000")
-    await page.getByRole("button", { name: "Simpan harga & pembiayaan" }).click()
-    await message(page, /Sila semak|kurang daripada harga|mesti/i)
-    expect((await service.from("motorcycles").select("deposit_max_sen").eq("id", id).single()).data?.deposit_max_sen).toBe(500_000)
+    // leaving with unsaved changes asks first
+    let asked = ""
+    page.once("dialog", (d) => { asked = d.message(); void d.dismiss() })
+    await page.getByRole("link", { name: "Semua motosikal" }).click()
+    await page.waitForTimeout(300)
+    expect(asked).toMatch(/belum disimpan/)
+    expect(page.url()).toContain(`/admin/motor/${id}`)
 
-    // specifications
-    await page.getByLabel("Label 1").fill("Enjin")
-    await page.getByLabel("Nilai 1").fill("200cc")
-    await page.getByRole("button", { name: "Simpan spesifikasi" }).click()
-    await expect.poll(async () => (await service.from("motorcycle_specifications").select("value").eq("motorcycle_id", id)).data?.[0]?.value).toBe("200cc")
+    // invalid → clear error, NOTHING saved, inputs kept
+    await saveAll.click()
+    await expect.poll(() => saveStatus.innerText(), { timeout: 15_000 }).toMatch(/Tiada apa-apa disimpan/)
+    expect(await page.locator("main").innerText()).toMatch(/Deposit maksimum mesti kurang daripada harga jualan/)
+    const untouched = (await service.from("motorcycles").select("description, is_active, stock_status").eq("id", id).single()).data!
+    expect(untouched).toEqual({ description: "", is_active: false, stock_status: "pre_order" })
+    expect((await service.from("motorcycle_prices").select("motorcycle_id").eq("motorcycle_id", id)).data).toEqual([])
+    expect(await page.getByLabel("Penerangan penuh").inputValue()).toBe("Penerangan penuh dari borang tunggal")
+    expect(await page.getByLabel("Nilai 1").inputValue()).toBe("200cc")
 
-    // image upload (resized in the browser, verified on the server)
+    // fix and save everything at once
+    await page.getByLabel("Deposit maksimum (RM)").fill("5000")
+    await saveAll.click()
+    await expect.poll(() => saveStatus.innerText(), { timeout: 15_000 }).toMatch(/Semua perubahan disimpan/)
+    await expect.poll(() => saveAll.isDisabled()).toBe(true)
+    const m = (await service.from("motorcycles")
+      .select("description, is_active, stock_status, preorder_wait, deposit_min_sen, deposit_max_sen, cash_final_sen, insurance_min_sen, insurance_max_sen, motorcycle_specifications(label, value), motorcycle_prices(selling_price_sen)")
+      .eq("id", id).single()).data!
+    expect(m).toMatchObject({
+      description: "Penerangan penuh dari borang tunggal", is_active: true, stock_status: "ready_stock", preorder_wait: null,
+      deposit_min_sen: 50_000, deposit_max_sen: 500_000, cash_final_sen: 1_330_000, insurance_min_sen: 35_000, insurance_max_sen: 50_000,
+    })
+    expect(m.motorcycle_specifications).toEqual([{ label: "Enjin", value: "200cc" }])
+    expect((m.motorcycle_prices as unknown as { selling_price_sen: number }).selling_price_sen).toBe(1_500_000)
+    // values survive a reload (really in the database)
+    await page.reload()
+    await page.waitForLoadState("networkidle")
+    expect(await page.getByLabel("Harga tunai asal (RM)").inputValue()).toBe("14000")
+    expect(await page.getByLabel("READY STOCK").isChecked()).toBe(true)
+
+    // public site shows the latest data; the calculator still works
+    await expect.poll(() => status("/motor/test-gamma-200"), { timeout: 15_000 }).toBe(200)
+    const pub = async () => (await fetch(`${BASE}/motor/test-gamma-200`)).text()
+    await expect.poll(pub, { timeout: 15_000 }).toContain("READY STOCK")
+    expect(await pub()).toContain("RM13,300.00")
+    expect(await pub()).toContain("Kalkulator Ansuran")
+    expect(await (await fetch(`${BASE}/katalog?q=gamma`)).text()).toContain("Gamma 200")
+
+    // PRE-ORDER with waiting time + note → shown publicly
+    await page.getByLabel("PRE-ORDER").check()
+    await page.getByLabel("Anggaran tempoh menunggu *").fill("3–5 minggu")
+    await page.getByLabel("Catatan pre-order (pilihan)").fill("Warna biru sahaja")
+    await saveAll.click()
+    await expect.poll(() => saveStatus.innerText(), { timeout: 15_000 }).toMatch(/Semua perubahan disimpan/)
+    await expect.poll(pub, { timeout: 15_000 }).toContain("3–5 minggu")
+    expect(await pub()).toContain("PRE-ORDER")
+    expect(await pub()).toContain("Warna biru sahaja")
+    // OUT OF STOCK → label, no pre-order info
+    await page.getByLabel("OUT OF STOCK").check()
+    expect(await page.getByLabel("Anggaran tempoh menunggu *").count()).toBe(0)
+    await saveAll.click()
+    await expect.poll(() => saveStatus.innerText(), { timeout: 15_000 }).toMatch(/Semua perubahan disimpan/)
+    await expect.poll(pub, { timeout: 15_000 }).toContain("OUT OF STOCK")
+    expect(await pub()).not.toContain("3–5 minggu")
+    expect(await pub()).not.toContain("Warna biru sahaja")
+    expect((await service.from("motorcycles").select("preorder_wait, stock_note").eq("id", id).single()).data).toEqual({ preorder_wait: null, stock_note: null })
+
+    // image upload (resized in the browser, verified on the server) — saved immediately
     const png = await page.screenshot({ clip: { x: 0, y: 0, width: 600, height: 400 } })
     await page.getByTestId("image-input").setInputFiles({ name: "gamma.png", mimeType: "image/png", buffer: png })
     await expect.poll(async () => (await service.from("motorcycle_images").select("storage_path").eq("motorcycle_id", id)).data?.length ?? 0, { timeout: 20_000 }).toBe(1)
@@ -106,26 +174,23 @@ describe("owner", () => {
     await page.waitForTimeout(2500)
     expect((await service.from("motorcycle_images").select("id").eq("motorcycle_id", id)).data).toHaveLength(1)
 
-    // activate → visible publicly
-    expect(await status("/motor/test-gamma-200")).toBe(404)
-    await page.getByRole("button", { name: "Aktifkan" }).click()
-    await expect.poll(() => status("/motor/test-gamma-200"), { timeout: 15_000 }).toBe(200)
-    expect(await (await fetch(`${BASE}/katalog?q=gamma`)).text()).toContain("Gamma 200")
-
-    // duplicate → inactive copy, then delete the copy
+    // duplicate → inactive copy (appended at the end), then delete the copy
     await page.getByRole("button", { name: "Duplikasi" }).click()
     await page.waitForURL(/duplicated=1/)
-    const copy = (await service.from("motorcycles").select("id, is_active, slug").eq("slug", "test-gamma-200-salinan").single()).data!
-    expect(copy.is_active).toBe(false)
+    const copy = (await service.from("motorcycles").select("id, is_active, slug, stock_status, display_order").eq("slug", "test-gamma-200-salinan").single()).data!
+    expect(copy).toMatchObject({ is_active: false, stock_status: "out_of_stock" })
+    expect(copy.display_order).toBe(Math.max(...(await service.from("motorcycles").select("display_order")).data!.map((x) => x.display_order)))
+    await page.waitForLoadState("networkidle")
     page.once("dialog", (d) => d.accept())
     await page.getByRole("button", { name: "Padam kekal" }).click()
     await page.waitForURL(/deleted=1/)
     expect(await motoId("test-gamma-200-salinan")).toBeUndefined()
 
-    // deactivate → hidden publicly
+    // deactivate via the same form → hidden publicly
     await page.goto(`/admin/motor/${id}`)
-    await page.waitForLoadState("networkidle") // wait for hydration before clicking a JS button
-    await page.getByRole("button", { name: /Nyahaktif/ }).click()
+    await page.waitForLoadState("networkidle")
+    await page.getByLabel("Aktif (dipaparkan di laman awam)").uncheck()
+    await page.getByRole("button", { name: "SIMPAN SEMUA" }).click()
     await expect.poll(async () => (await service.from("motorcycles").select("is_active").eq("id", id).single()).data?.is_active).toBe(false)
     await expect.poll(() => status("/motor/test-gamma-200"), { timeout: 15_000 }).toBe(404)
 
@@ -136,6 +201,78 @@ describe("owner", () => {
     expect(await motoId("test-gamma-200")).toBeUndefined()
     const { data: left } = await service.storage.from("motorcycle-images").list(`motorcycles/${id}`)
     expect(left ?? []).toEqual([])
+  })
+
+  it("Susunan Katalog: drag and drop, buttons, save, persists after reload, used by the public catalogue", async () => {
+    // two new active models → appended at the end of the order
+    const insert = async (model: string, slug: string) =>
+      (await service.from("motorcycles").insert({ brand: "TestBrand", model, slug, category: "Sort", is_active: true }).select("id").single()).data!.id
+    const sortA = await insert("Sort A", "test-sort-a")
+    const sortB = await insert("Sort B", "test-sort-b")
+    try {
+      await page.goto("/admin/susunan")
+      await page.waitForLoadState("networkidle")
+      const rows = page.getByTestId("sort-row")
+      const ids = async () => rows.evaluateAll((els) => els.map((e) => e.getAttribute("data-id")))
+      const before = await ids()
+      expect(before.slice(-2)).toEqual([sortA, sortB])
+      expect(await page.getByText("Tidak aktif (").count()).toBe(1)
+
+      // drag the last row (Sort B) to the top with the mouse
+      const handle = rows.last().getByTestId("drag-handle")
+      const target = rows.first()
+      const hb = (await handle.boundingBox())!
+      const tb = (await target.boundingBox())!
+      await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2 - 10, { steps: 5 })
+      await page.mouse.move(hb.x + hb.width / 2, tb.y + 5, { steps: 20 })
+      await page.mouse.up()
+      await expect.poll(ids).toEqual([sortB, ...before.slice(0, -1)])
+      expect(await rows.first().getByTestId("sort-position").innerText()).toBe("1")
+      expect(await page.getByTestId("sort-dirty").innerText()).toMatch(/belum disimpan/)
+
+      // keyboard/touch-friendly buttons: move Sort A up one place
+      await page.getByRole("button", { name: "Naikkan TestBrand Sort A" }).click()
+      const wanted = await ids()
+      expect(wanted.indexOf(sortA)).toBe(before.length - 2)
+
+      await page.getByRole("button", { name: "Simpan Susunan" }).click()
+      await expect.poll(() => page.locator("main").innerText(), { timeout: 15_000 }).toMatch(/Susunan disimpan/)
+      const dbOrder = (await service.from("motorcycles").select("id").eq("is_active", true).order("display_order")).data!.map((m) => m.id)
+      expect(dbOrder).toEqual(wanted)
+      const nums = (await service.from("motorcycles").select("display_order")).data!.map((m) => m.display_order)
+      expect(new Set(nums).size).toBe(nums.length) // no duplicate numbers
+
+      // persists after reload
+      await page.reload()
+      await page.waitForLoadState("networkidle")
+      expect(await ids()).toEqual(wanted)
+
+      // the public catalogue uses the saved order
+      await expect.poll(async () => {
+        const html = await (await fetch(`${BASE}/katalog?brand=TestBrand`)).text()
+        return ["Sort B", "Alpha 150"].map((n) => html.indexOf(n)).every((i, k, a) => i >= 0 && (k === 0 || i > a[k - 1]))
+      }, { timeout: 15_000 }).toBe(true)
+    } finally {
+      await service.from("motorcycles").delete().in("id", [sortA, sortB])
+    }
+  })
+
+  it("editor and sort page fit a phone screen", async () => {
+    const id = (await motoId("test-alpha-150"))!
+    const mob = await browser.newContext({ viewport: { width: 390, height: 844 }, storageState: await page.context().storageState() })
+    const p = await mob.newPage()
+    for (const url of [`${BASE}/admin/motor/${id}`, `${BASE}/admin/susunan`]) {
+      await p.goto(url)
+      await p.waitForLoadState("networkidle")
+      expect(await noHorizontalOverflow(p), url).toBe(true)
+    }
+    await p.goto(`${BASE}/admin/motor/${id}`)
+    await p.screenshot({ path: "test-results/mobile-admin-editor.png", fullPage: true })
+    await p.goto(`${BASE}/admin/susunan`)
+    await p.screenshot({ path: "test-results/mobile-admin-susunan.png", fullPage: true })
+    await mob.close()
   })
 
   it("creates a promotion linked to a motorcycle and shows it publicly", async () => {

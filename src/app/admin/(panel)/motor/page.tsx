@@ -5,6 +5,7 @@ import { Bike, Plus } from "lucide-react"
 import { Badge, buttonClass, Card, EmptyState, inputClass, PageTitle } from "@/components/admin/ui"
 import { requireAdmin } from "@/lib/auth"
 import { storagePublicUrl } from "@/lib/env"
+import { STOCK_LABELS } from "@/lib/stock"
 import { formatRM } from "@/lib/money"
 import { createClient } from "@/lib/supabase/server"
 
@@ -22,7 +23,7 @@ export default async function MotorcycleListPage({ searchParams }: { searchParam
 
   const [{ data: motos }, prices] = await Promise.all([
     db.from("motorcycles")
-      .select("id, brand, model, slug, category, is_active, display_order, updated_at, motorcycle_images(storage_path, is_primary)")
+      .select("id, brand, model, slug, category, is_active, display_order, stock_status, updated_at, motorcycle_images(storage_path, is_primary)")
       .order("display_order").order("brand").order("model"),
     admin.role === "owner" ? db.from("motorcycle_prices").select("motorcycle_id, selling_price_sen") : Promise.resolve({ data: [] }),
   ])
@@ -67,6 +68,7 @@ export default async function MotorcycleListPage({ searchParams }: { searchParam
               <tr>
                 <th className="px-4 py-3">Motosikal</th>
                 <th className="px-4 py-3">Kategori</th>
+                <th className="px-4 py-3">Stok</th>
                 {admin.role === "owner" && <th className="px-4 py-3">Harga jualan (dalaman)</th>}
                 <th className="px-4 py-3">Status</th>
               </tr>
@@ -89,6 +91,9 @@ export default async function MotorcycleListPage({ searchParams }: { searchParam
                       </Link>
                     </td>
                     <td className="px-4 py-3">{m.category || "—"}</td>
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      {m.stock_status ? <Badge tone={m.stock_status === "ready_stock" ? "green" : m.stock_status === "pre_order" ? "amber" : "zinc"}>{STOCK_LABELS[m.stock_status]}</Badge> : <span className="text-xs text-zinc-400">Belum ditetapkan</span>}
+                    </td>
                     {admin.role === "owner" && <td className="px-4 py-3">{price ? formatRM(price) : <Badge tone="amber">Tiada harga</Badge>}</td>}
                     <td className="px-4 py-3"><ActiveToggle id={m.id} active={m.is_active} /></td>
                   </tr>
