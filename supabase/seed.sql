@@ -1,0 +1,2 @@
+-- Intentionally empty: FR MOTOR uses no fake production data.
+-- Test fixtures are created by the test suites themselves.
