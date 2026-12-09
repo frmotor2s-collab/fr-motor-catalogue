@@ -37,6 +37,18 @@ describe("public (anon) access", () => {
     expect(ok.error).toBeNull()
     expect(ok.data!.map((m) => m.slug)).toEqual(["test-alpha-150"]) // inactive hidden
   })
+  it("can read the PUBLIC cash price and insurance estimate (never the financing price)", async () => {
+    await service.from("motorcycles").update({ cash_price_sen: 1_100_000, cash_discount_sen: 50_000, insurance_min_sen: 35_000, insurance_max_sen: 50_000 }).eq("id", ids.activeId)
+    const r = await pub.from("motorcycles").select("cash_price_sen, cash_discount_sen, cash_final_sen, insurance_min_sen, insurance_max_sen").eq("id", ids.activeId).single()
+    expect(r.error).toBeNull()
+    expect(r.data).toEqual({ cash_price_sen: 1_100_000, cash_discount_sen: 50_000, cash_final_sen: 1_050_000, insurance_min_sen: 35_000, insurance_max_sen: 50_000 })
+  })
+  it("database refuses invalid cash/insurance values", async () => {
+    expect((await service.from("motorcycles").update({ cash_discount_sen: 1_100_000 }).eq("id", ids.activeId)).error?.code).toBe("23514")
+    expect((await service.from("motorcycles").update({ insurance_min_sen: 60_000 }).eq("id", ids.activeId)).error?.code).toBe("23514")
+    expect((await service.from("motorcycles").update({ cash_final_sen: 1 } as never).eq("id", ids.activeId)).error).not.toBeNull()
+  })
+
   it("cannot embed prices through a relationship", async () => {
     const r = await pub.from("motorcycles").select("id, motorcycle_prices(selling_price_sen)").eq("id", ids.activeId)
     expect(r.error).not.toBeNull()
@@ -93,6 +105,10 @@ describe("staff", () => {
     expect((await staff.from("motorcycles").update({ short_description: "Dikemas kini oleh staff" }).eq("id", ids.activeId)).error).toBeNull()
     denied(await staff.from("motorcycles").update({ deposit_max_sen: 1 }).eq("id", ids.activeId))
     denied(await staff.from("motorcycles").update({ financing_plan_id: null }).eq("id", ids.activeId))
+    denied(await staff.from("motorcycles").update({ cash_price_sen: 1 }).eq("id", ids.activeId))
+    denied(await staff.from("motorcycles").update({ cash_discount_sen: 1 }).eq("id", ids.activeId))
+    denied(await staff.from("motorcycles").update({ insurance_min_sen: 1 }).eq("id", ids.activeId))
+    denied(await staff.from("motorcycles").insert({ brand: "TestBrand", model: "Staff Cash", slug: "test-staff-cash", cash_price_sen: 100 }))
     const rpc = await staff.rpc("save_motorcycle_pricing", { p_motorcycle_id: ids.activeId, p_selling_price_sen: 1, p_deposit_min_sen: 0, p_deposit_max_sen: 0, p_deposit_step_sen: 100, p_financing_plan_id: ids.planId })
     denied(rpc)
   })
@@ -114,6 +130,12 @@ describe("owner", () => {
   it("reads prices and plans", async () => {
     expect((await owner.from("motorcycle_prices").select("selling_price_sen").eq("motorcycle_id", ids.activeId).single()).data?.selling_price_sen).toBe(1_234_567)
     expect((await owner.from("financing_plans").select("id").eq("id", ids.planId)).data).toHaveLength(1)
+  })
+  it("saves cash price and insurance with the pricing function", async () => {
+    const r = await owner.rpc("save_motorcycle_pricing", { p_motorcycle_id: ids.activeId, p_selling_price_sen: 1_234_567, p_deposit_min_sen: 50_000, p_deposit_max_sen: 500_000, p_deposit_step_sen: 10_000, p_financing_plan_id: ids.planId,
+      p_cash_price_sen: 1_000_000, p_cash_discount_sen: 20_000, p_insurance_min_sen: 30_000, p_insurance_max_sen: 45_000 })
+    expect(r.error).toBeNull()
+    expect((await service.from("motorcycles").select("cash_final_sen").eq("id", ids.activeId).single()).data?.cash_final_sen).toBe(980_000)
   })
   it("cannot set max deposit at or above the selling price", async () => {
     const r = await owner.rpc("save_motorcycle_pricing", { p_motorcycle_id: ids.activeId, p_selling_price_sen: 400_000, p_deposit_min_sen: 0, p_deposit_max_sen: 500_000, p_deposit_step_sen: 100, p_financing_plan_id: ids.planId })

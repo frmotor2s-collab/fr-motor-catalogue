@@ -1,6 +1,26 @@
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type Database = {
+  graphql_public: {
+    Tables: {
+      [_ in never]: never;
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      graphql: {
+        Args: { extensions?: Json; operationName?: string; query?: string; variables?: Json };
+        Returns: Json;
+      };
+    };
+    Enums: {
+      [_ in never]: never;
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
   public: {
     Tables: {
       audit_logs: {
@@ -412,6 +432,9 @@ export type Database = {
       motorcycles: {
         Row: {
           brand: string;
+          cash_discount_sen: number;
+          cash_final_sen: number | null;
+          cash_price_sen: number | null;
           category: string;
           created_at: string;
           created_by: string | null;
@@ -422,6 +445,8 @@ export type Database = {
           display_order: number;
           financing_plan_id: string | null;
           id: string;
+          insurance_max_sen: number | null;
+          insurance_min_sen: number | null;
           is_active: boolean;
           model: string;
           short_description: string;
@@ -433,6 +458,9 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           brand: string;
+          cash_discount_sen?: number;
+          cash_final_sen?: never;
+          cash_price_sen?: number | null;
           category?: string;
           created_at?: string;
           created_by?: string | null;
@@ -443,6 +471,8 @@ export type Database = {
           display_order?: number;
           financing_plan_id?: string | null;
           id?: string;
+          insurance_max_sen?: number | null;
+          insurance_min_sen?: number | null;
           is_active?: boolean;
           model: string;
           short_description?: string;
@@ -453,6 +483,9 @@ export type Database = {
         };
         Update: {
           brand?: string;
+          cash_discount_sen?: number;
+          cash_final_sen?: never;
+          cash_price_sen?: number | null;
           category?: string;
           created_at?: string;
           created_by?: string | null;
@@ -463,6 +496,8 @@ export type Database = {
           display_order?: number;
           financing_plan_id?: string | null;
           id?: string;
+          insurance_max_sen?: number | null;
+          insurance_min_sen?: number | null;
           is_active?: boolean;
           model?: string;
           short_description?: string;
@@ -738,10 +773,14 @@ export type Database = {
       rollback_import: { Args: { p_job_id: string }; Returns: Json };
       save_motorcycle_pricing: {
         Args: {
+          p_cash_discount_sen?: number;
+          p_cash_price_sen?: number;
           p_deposit_max_sen: number;
           p_deposit_min_sen: number;
           p_deposit_step_sen: number;
           p_financing_plan_id: string;
+          p_insurance_max_sen?: number;
+          p_insurance_min_sen?: number;
           p_motorcycle_id: string;
           p_selling_price_sen: number;
         };
@@ -870,6 +909,9 @@ export type CompositeTypes<
     : never;
 
 export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
   public: {
     Enums: {
       admin_role: ["owner", "staff"],

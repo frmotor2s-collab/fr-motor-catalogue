@@ -60,6 +60,7 @@ describe("public pages", () => {
     // card shows estimated instalment (min deposit, longest tenure)
     await page.goto("/katalog?q=alpha")
     expect(await page.locator("body").innerText()).toContain(formatRM(expected(50_000, 60)))
+    expect(await page.getByTestId("card-cash-price").first().innerText()).toMatch(/Harga tunai\s*RM10,500\.00\s*RM11,000\.00/)
     await page.close()
   })
 
@@ -99,6 +100,13 @@ describe("public pages", () => {
     expect(await page.getByAltText("TestBrand Alpha 150").count()).toBeGreaterThan(0)
     expect(await page.locator("body").innerText()).toContain("PERCUMA")
     expect(await page.locator("body").innerText()).toContain("Anggaran ansuran sahaja. Jumlah sebenar tertakluk kepada kelulusan pembiayaan")
+    // public cash price block: final, original, saving, insurance range
+    const cash = await page.getByTestId("cash-price").innerText()
+    expect(cash).toContain("RM10,500.00")
+    expect(cash).toContain("RM11,000.00")
+    expect(cash).toContain("Jimat RM500.00")
+    expect(cash).toContain("tidak termasuk insurans")
+    expect(cash).toContain("RM350.00 – RM500.00")
 
     const out = page.getByTestId("monthly-instalment")
     const depositInput = page.getByLabel("Deposit (RM)")

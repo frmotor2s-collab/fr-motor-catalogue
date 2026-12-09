@@ -86,6 +86,26 @@ export function checkPricing(p: PricingValues): Record<string, string> {
   return errors
 }
 
+export type CashValues = {
+  cash_price_sen: number | null
+  cash_discount_sen: number
+  insurance_min_sen: number | null
+  insurance_max_sen: number | null
+}
+
+/** Public cash price + insurance estimate rules. Returns field → message. */
+export function checkCash(c: CashValues): Record<string, string> {
+  const errors: Record<string, string> = {}
+  if (c.cash_price_sen !== null && c.cash_price_sen <= 0) errors.cash_price = "Harga tunai mesti lebih daripada RM0."
+  if (c.cash_discount_sen < 0) errors.cash_discount = "Diskaun tidak boleh negatif."
+  else if (c.cash_discount_sen > 0 && c.cash_price_sen === null) errors.cash_discount = "Isi harga tunai dahulu sebelum diskaun."
+  else if (c.cash_price_sen !== null && c.cash_discount_sen >= c.cash_price_sen) errors.cash_discount = "Diskaun mesti kurang daripada harga tunai."
+  if (c.insurance_max_sen !== null && c.insurance_min_sen === null) errors.insurance_min = "Isi anggaran insurans minimum."
+  else if (c.insurance_max_sen !== null && c.insurance_min_sen !== null && c.insurance_max_sen < c.insurance_min_sen)
+    errors.insurance_max = "Insurans maksimum mesti ≥ minimum."
+  return errors
+}
+
 /** Pricing & financing: Owner only. */
 export const motorcyclePricingSchema = z
   .object({
@@ -94,6 +114,10 @@ export const motorcyclePricingSchema = z
     deposit_max: rm("Deposit maksimum"),
     deposit_step: rm("Gandaan deposit"),
     financing_plan_id: z.preprocess((v) => (v ? String(v) : null), z.uuid().nullable()),
+    cash_price: rm("Harga tunai"),
+    cash_discount: rm("Diskaun tunai"),
+    insurance_min: rm("Insurans minimum"),
+    insurance_max: rm("Insurans maksimum"),
   })
   .transform((v, ctx) => {
     if (v.selling_price === undefined) {
@@ -106,8 +130,12 @@ export const motorcyclePricingSchema = z
       deposit_max_sen: v.deposit_max ?? 0,
       deposit_step_sen: v.deposit_step ?? 10000,
       financing_plan_id: v.financing_plan_id,
+      cash_price_sen: v.cash_price ?? null,
+      cash_discount_sen: v.cash_discount ?? 0,
+      insurance_min_sen: v.insurance_min ?? null,
+      insurance_max_sen: v.insurance_max ?? null,
     }
-    for (const [field, message] of Object.entries(checkPricing(out))) {
+    for (const [field, message] of Object.entries({ ...checkPricing(out), ...checkCash(out) })) {
       ctx.addIssue({ code: "custom", path: [field], message })
     }
     return out

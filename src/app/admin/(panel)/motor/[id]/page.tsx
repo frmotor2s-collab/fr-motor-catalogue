@@ -84,10 +84,12 @@ export default async function EditMotorcyclePage({ params, searchParams }: {
         </Section>
 
         {isOwner ? (
-          <Section id="harga" title="Harga & pembiayaan (sulit)" description="Hanya Owner boleh melihat dan menukar bahagian ini. Pelanggan hanya melihat anggaran ansuran bulanan.">
+          <Section id="harga" title="Harga & pembiayaan (sulit)" description="Hanya Owner boleh menukar bahagian ini. Harga jualan pembiayaan kekal sulit; harga tunai dan anggaran insurans dipaparkan kepada pelanggan.">
             <PricingForm id={m.id} plans={plans} values={{
               selling_price_sen: price.data?.selling_price_sen ?? null, deposit_min_sen: m.deposit_min_sen,
               deposit_max_sen: m.deposit_max_sen, deposit_step_sen: m.deposit_step_sen, financing_plan_id: m.financing_plan_id,
+              cash_price_sen: m.cash_price_sen, cash_discount_sen: m.cash_discount_sen,
+              insurance_min_sen: m.insurance_min_sen, insurance_max_sen: m.insurance_max_sen,
             }} />
           </Section>
         ) : (

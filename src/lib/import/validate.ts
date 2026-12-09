@@ -8,7 +8,7 @@
 import { IMPORT_COLUMNS, type ImportColumn, type RawRow } from "@/lib/excel/columns"
 import { formatRM } from "@/lib/money"
 import { slugify } from "@/lib/utils"
-import { boolish, checkPricing, motorcycleContentSchema, rm, SLUG_RE } from "@/lib/validation/motorcycle"
+import { boolish, checkCash, checkPricing, motorcycleContentSchema, rm, SLUG_RE } from "@/lib/validation/motorcycle"
 
 export type ImportMode = "insert_only" | "update_only" | "upsert"
 
@@ -28,6 +28,10 @@ export type ExistingMotorcycle = {
   deposit_step_sen: number
   financing_plan_id: string | null
   selling_price_sen: number | null
+  cash_price_sen?: number | null
+  cash_discount_sen?: number
+  insurance_min_sen?: number | null
+  insurance_max_sen?: number | null
 }
 
 export type ImportContext = {
@@ -195,6 +199,22 @@ export function validateImportRows(rows: { rowNumber: number; raw: RawRow }[], c
       add("selling_price", "Isi harga jualan sebelum menetapkan deposit.")
     }
 
+    // ---- Public cash price + insurance estimate ----
+    const cPrice = money("cash_price", "Harga tunai")
+    const cDisc = money("cash_discount", "Diskaun tunai")
+    const iMin = money("insurance_min", "Insurans minimum")
+    const iMax = money("insurance_max", "Insurans maksimum")
+    const cashMerged = {
+      cash_price_sen: cPrice ?? existing?.cash_price_sen ?? null,
+      cash_discount_sen: cDisc ?? existing?.cash_discount_sen ?? 0,
+      insurance_min_sen: iMin ?? existing?.insurance_min_sen ?? null,
+      insurance_max_sen: iMax ?? existing?.insurance_max_sen ?? null,
+    }
+    {
+      const map: Record<string, ImportColumn> = { cash_price: "cash_price", cash_discount: "cash_discount", insurance_min: "insurance_min", insurance_max: "insurance_max" }
+      for (const [f, msg] of Object.entries(checkCash(cashMerged))) if (!errors.some((e) => e.field === map[f])) add(map[f] ?? f, msg)
+    }
+
     // ---- Financing plan (by name) ----
     let planId: string | null | undefined
     if (present("financing_plan")) {
@@ -243,6 +263,10 @@ export function validateImportRows(rows: { rowNumber: number; raw: RawRow }[], c
       if (dMax !== undefined) d.deposit_max_sen = dMax
       if (dStep !== undefined) d.deposit_step_sen = dStep
       if (planId !== undefined) d.financing_plan_id = planId
+      if (cPrice !== undefined) d.cash_price_sen = cPrice
+      if (cDisc !== undefined) d.cash_discount_sen = cDisc
+      if (iMin !== undefined) d.insurance_min_sen = iMin
+      if (iMax !== undefined) d.insurance_max_sen = iMax
       if (promotion) d.promotion = promotion
       result.data = d
 
@@ -260,6 +284,10 @@ export function validateImportRows(rows: { rowNumber: number; raw: RawRow }[], c
         ch("Deposit min", existing.deposit_min_sen, d.deposit_min_sen, sen)
         ch("Deposit maks", existing.deposit_max_sen, d.deposit_max_sen, sen)
         ch("Gandaan deposit", existing.deposit_step_sen, d.deposit_step_sen, sen)
+        ch("Harga tunai", existing.cash_price_sen ?? null, d.cash_price_sen, sen)
+        ch("Diskaun tunai", existing.cash_discount_sen ?? 0, d.cash_discount_sen, sen)
+        ch("Insurans min", existing.insurance_min_sen ?? null, d.insurance_min_sen, sen)
+        ch("Insurans maks", existing.insurance_max_sen ?? null, d.insurance_max_sen, sen)
         ch("Pelan", existing.financing_plan_id ? planNameById.get(existing.financing_plan_id) ?? "?" : null, planId === undefined ? undefined : planId ? planNameById.get(planId) : null)
         ch("Aktif", existing.is_active ? "YA" : "TIDAK", d.is_active === undefined ? undefined : d.is_active ? "YA" : "TIDAK")
         ch("Susunan", existing.display_order, d.display_order)

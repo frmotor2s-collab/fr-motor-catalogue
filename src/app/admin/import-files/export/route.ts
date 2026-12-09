@@ -27,6 +27,8 @@ export async function GET() {
       selling_price: rm((m.motorcycle_prices as { selling_price_sen: number } | null)?.selling_price_sen),
       minimum_deposit: rm(m.deposit_min_sen), maximum_deposit: rm(m.deposit_max_sen), deposit_step: rm(m.deposit_step_sen),
       financing_plan: m.financing_plan_id ? planName.get(m.financing_plan_id) ?? "" : "",
+      cash_price: rm(m.cash_price_sen), cash_discount: m.cash_discount_sen ? rm(m.cash_discount_sen) : "",
+      insurance_min: rm(m.insurance_min_sen), insurance_max: rm(m.insurance_max_sen),
       is_active: m.is_active ? "YA" : "TIDAK", display_order: m.display_order,
     }
     return headers.map((h) => rec[h] ?? "")

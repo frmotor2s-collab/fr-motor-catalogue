@@ -18,7 +18,7 @@ const Mode = z.enum(["insert_only", "update_only", "upsert"])
 
 async function loadContext(db: Db) {
   const [{ data: motos, error }, { data: plans }] = await Promise.all([
-    db.from("motorcycles").select("id, slug, brand, model, category, short_description, description, whatsapp_message, display_order, is_active, deposit_min_sen, deposit_max_sen, deposit_step_sen, financing_plan_id, motorcycle_prices(selling_price_sen)"),
+    db.from("motorcycles").select("id, slug, brand, model, category, short_description, description, whatsapp_message, display_order, is_active, deposit_min_sen, deposit_max_sen, deposit_step_sen, financing_plan_id, cash_price_sen, cash_discount_sen, insurance_min_sen, insurance_max_sen, motorcycle_prices(selling_price_sen)"),
     db.from("financing_plans").select("id, name"),
   ])
   if (error) throw new Error(error.message)

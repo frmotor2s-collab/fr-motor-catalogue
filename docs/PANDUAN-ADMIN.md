@@ -46,6 +46,12 @@ Owner terakhir yang aktif tidak boleh dinyahaktifkan.
    - Gandaan deposit (cth RM100)
 
    Deposit maksimum mesti kurang daripada harga jualan.
+   **Harga tunai & insurans** (Owner, dalam bahagian yang sama). Maklumat ini **dipaparkan** kepada pelanggan:
+   - **Harga tunai asal**: harga besar, tidak termasuk insurans.
+   - **Diskaun tunai** dalam RM. **Harga tunai akhir** dikira automatik (harga asal − diskaun).
+   - **Anggaran insurans minimum dan maksimum**: julat ikut umur penunggang. Isi minimum sahaja jika ada satu nilai.
+
+   Harga jualan pembiayaan **kekal sulit** dan hanya digunakan oleh kalkulator. Mesej WhatsApp tidak menyebut harga tunai.
 3. **Spesifikasi**: tambah baris (cth *Enjin: 150cc, 4 lejang*). Tukar susunan dengan anak panah.
 4. **Gambar**: klik kawasan muat naik dan pilih satu atau beberapa fail (JPG/PNG/WebP/AVIF).
    - Gambar besar dikecilkan secara automatik.
@@ -61,7 +67,7 @@ Owner terakhir yang aktif tidak boleh dinyahaktifkan.
 - **Satu motosikal:** Motosikal → pilih motosikal → *Harga & pembiayaan* → **Simpan harga & pembiayaan**.
 - **Banyak motosikal sekaligus (Excel):**
   1. **Import Excel → Eksport katalog semasa**. Fail ini mengandungi harga, jadi simpan dengan selamat.
-  2. Ubah lajur `selling_price` (dan lain-lain jika perlu). **Jangan ubah lajur `slug`**, kerana ia digunakan untuk padanan.
+  2. Ubah lajur `selling_price` (harga pembiayaan, sulit), `cash_price`, `cash_discount`, `insurance_min` atau `insurance_max`. **Jangan ubah lajur `slug`**, kerana ia digunakan untuk padanan.
   3. Muat naik dengan mod **Kemas kini sahaja**, kemudian semak pratonton.
      Setiap baris menunjukkan perubahan (cth *Harga: RM10,000.00 → RM10,500.00*).
   4. Tekan **Sahkan import**.
