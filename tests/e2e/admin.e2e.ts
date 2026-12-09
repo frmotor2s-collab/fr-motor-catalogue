@@ -66,10 +66,11 @@ describe("owner", () => {
 
     // pricing (owner only)
     await page.getByLabel("Harga jualan dalaman (RM) *").fill("15000")
-    await page.getByLabel("Pelan pembiayaan").selectOption({ label: "TEST Plan A" })
     await page.getByLabel("Deposit minimum (RM)").fill("500")
     await page.getByLabel("Deposit maksimum (RM)").fill("5000")
     await page.getByLabel("Gandaan deposit (RM)").fill("100")
+    // no per-motorcycle plan any more: the owner sees every active plan side by side
+    await expect.poll(() => page.locator("table").filter({ hasText: "TEST Plan Jimat" }).filter({ hasText: "TEST Plan A" }).count()).toBe(1)
     await page.getByLabel("Harga tunai asal (RM)").fill("14000")
     await page.getByLabel("Diskaun tunai (RM)").fill("700")
     expect(await page.getByTestId("cash-final-preview").innerText()).toBe("RM13,300.00")
@@ -156,11 +157,36 @@ describe("owner", () => {
       const box = page.locator(`input[name=months][value="${m}"]`)
       if (!(await box.isChecked())) await page.getByText(`${m} bulan`, { exact: true }).click()
     }
+    // "Bump" this plan: selected first in the public calculator even though Plan Jimat is cheaper.
+    await page.getByLabel("Disyorkan (bump)").check()
     await page.getByRole("button", { name: "Cipta pelan" }).click()
     await page.waitForURL(/created=1/)
-    const plan = (await service.from("financing_plans").select("annual_rate_percent, financing_durations(months)").eq("name", "TEST Plan B").single()).data!
+    const plan = (await service.from("financing_plans").select("id, annual_rate_percent, is_featured, financing_durations(months)").eq("name", "TEST Plan B").single()).data!
     expect(Number(plan.annual_rate_percent)).toBe(5.5)
+    expect(plan.is_featured).toBe(true)
     expect(plan.financing_durations.map((d) => d.months)).toEqual(expect.arrayContaining([12, 24, 36]))
+
+    // Every active plan is offered for every motorcycle; the featured one is the default.
+    const motoId = (await service.from("motorcycles").select("id").eq("slug", "test-alpha-150").single()).data!.id
+    const q = await (await fetch(`${BASE}/api/quote`, {
+      method: "POST", headers: { "content-type": "application/json", "x-real-ip": "203.0.113.77" },
+      body: JSON.stringify({ motorcycleId: motoId, depositSen: 100_000, months: 24 }),
+    })).json()
+    expect(q.plans.map((p: { name: string }) => p.name)).toEqual(["TEST Plan B", "TEST Plan Jimat", "TEST Plan A"])
+    expect(q.defaultPlanId).toBe(plan.id)
+    expect(q.plans[0]).toMatchObject({ featured: true, cheapest: false })
+    expect(q.plans[1]).toMatchObject({ featured: false, cheapest: true })
+
+    // Only one plan can be featured: featuring Plan A un-features Plan B.
+    const planA = (await service.from("financing_plans").select("id").eq("name", "TEST Plan A").single()).data!.id
+    await page.goto(`/admin/pembiayaan/${planA}`)
+    await page.getByLabel("Disyorkan (bump)").check()
+    await page.getByRole("button", { name: "Simpan pelan" }).click()
+    await expect.poll(async () => (await service.from("financing_plans").select("name").eq("is_featured", true)).data?.map((p) => p.name)).toEqual(["TEST Plan A"])
+
+    // Restore: the public tests expect only Plan A + Plan Jimat, nothing featured.
+    await service.from("financing_plans").update({ is_featured: false }).eq("id", planA)
+    await service.from("financing_plans").delete().eq("id", plan.id)
   })
 
   it("updates the WhatsApp number used across the site", async () => {
@@ -179,13 +205,14 @@ describe("owner", () => {
     expect(r.status()).toBe(200)
     expect(r.headers()["content-type"]).toContain("spreadsheetml")
     const rows = await readSheet(Buffer.from(await r.body()), 1)
-    expect(rows[0]).toEqual(expect.arrayContaining(["brand", "model", "selling_price", "minimum_deposit", "financing_plan"]))
+    expect(rows[0]).toEqual(expect.arrayContaining(["brand", "model", "selling_price", "minimum_deposit", "cash_price"]))
+    expect(rows[0]).not.toContain("financing_plan")
   })
 
   it("imports Excel: preview, row errors, duplicates, fix, commit and rollback", async () => {
     const keys = IMPORT_COLUMNS.map((c) => c.key)
     const row = (v: Record<string, string>) => keys.map((k) => v[k] ?? "")
-    const delta = { brand: "TestBrand", model: "Delta 300", slug: "test-delta-300", category: "Sport", selling_price: "20000", minimum_deposit: "500", maximum_deposit: "6000", deposit_step: "100", financing_plan: "TEST Plan A", is_active: "ya" }
+    const delta = { brand: "TestBrand", model: "Delta 300", slug: "test-delta-300", category: "Sport", selling_price: "20000", minimum_deposit: "500", maximum_deposit: "6000", deposit_step: "100", is_active: "ya" }
     const file = buildXlsx([{ name: "Motosikal", rows: [
       keys,
       row({ brand: "TestBrand", model: "Alpha 150", slug: "test-alpha-150", short_description: "Dari Excel", selling_price: "13000" }),

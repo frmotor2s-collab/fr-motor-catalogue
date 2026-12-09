@@ -94,7 +94,7 @@ export default async function EditMotorcyclePage({ params, searchParams }: {
           </Section>
         ) : (
           <Section title="Harga & pembiayaan">
-            <p className="text-sm text-zinc-600">Ditetapkan oleh Owner. {m.financing_plan_id ? <Badge tone="green">Pelan ditetapkan</Badge> : <Badge tone="amber">Belum ditetapkan</Badge>}</p>
+            <p className="text-sm text-zinc-600">Ditetapkan oleh Owner.</p>
           </Section>
         )}
 

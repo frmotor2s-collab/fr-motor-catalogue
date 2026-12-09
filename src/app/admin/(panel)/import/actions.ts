@@ -17,16 +17,15 @@ type Db = Awaited<ReturnType<typeof createClient>>
 const Mode = z.enum(["insert_only", "update_only", "upsert"])
 
 async function loadContext(db: Db) {
-  const [{ data: motos, error }, { data: plans }] = await Promise.all([
-    db.from("motorcycles").select("id, slug, brand, model, category, short_description, description, whatsapp_message, display_order, is_active, deposit_min_sen, deposit_max_sen, deposit_step_sen, financing_plan_id, cash_price_sen, cash_discount_sen, insurance_min_sen, insurance_max_sen, motorcycle_prices(selling_price_sen)"),
-    db.from("financing_plans").select("id, name"),
-  ])
+  const { data: motos, error } = await db
+    .from("motorcycles")
+    .select("id, slug, brand, model, category, short_description, description, whatsapp_message, display_order, is_active, deposit_min_sen, deposit_max_sen, deposit_step_sen, cash_price_sen, cash_discount_sen, insurance_min_sen, insurance_max_sen, motorcycle_prices(selling_price_sen)")
   if (error) throw new Error(error.message)
   const existing: ExistingMotorcycle[] = (motos ?? []).map(({ motorcycle_prices, ...m }) => ({
     ...m,
     selling_price_sen: (motorcycle_prices as { selling_price_sen: number } | null)?.selling_price_sen ?? null,
   }))
-  return { existing, plans: plans ?? [] }
+  return { existing }
 }
 
 /** (Re)writes all staged rows + errors for a job from raw values, and updates the counts. */
@@ -105,7 +104,7 @@ export async function fixImportRow(_prev: ActionState, fd: FormData): Promise<Ac
   return { ok: true, message: `Baris ${rowNumber.data} dikemas kini dan disahkan semula.` }
 }
 
-/** Re-validate against the CURRENT database (e.g. after creating a missing financing plan). */
+/** Re-validate against the CURRENT database (e.g. after fixing a motorcycle in the dashboard). */
 export async function revalidateImport(jobId: string): Promise<ActionState> {
   const admin = await checkAdmin("owner")
   if (typeof admin === "string") return { ok: false, message: admin }

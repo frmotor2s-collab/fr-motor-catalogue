@@ -26,8 +26,10 @@ const plan: FinancingPlanConfig = {
   method: "flat_rate", annualRatePercent: SECRET_RATE, additionalFeeSen: 0, roundingMode: "up", roundingIncrementSen: 1, isActive: true,
   durations: [12, 24, 36, 48, 60].map((months) => ({ months, paymentFactor: "0.03456789" })),
 }
-const expected = (depositSen: number, months: number) => {
-  const r = calculateQuote({ sellingPriceSen: SECRET_PRICE_SEN, depositSen, months, plan, deposit: { minSen: 50_000, maxSen: 500_000, stepSen: 10_000 } })
+// "TEST Plan Jimat" (seeded in global-setup): 3%, 12/24/36 months only — cheaper than Plan A.
+const cheapPlan: FinancingPlanConfig = { ...plan, annualRatePercent: "3", durations: [12, 24, 36].map((months) => ({ months, paymentFactor: null })) }
+const expected = (depositSen: number, months: number, p: FinancingPlanConfig = plan) => {
+  const r = calculateQuote({ sellingPriceSen: SECRET_PRICE_SEN, depositSen, months, plan: p, deposit: { minSen: 50_000, maxSen: 500_000, stepSen: 10_000 } })
   if (!r.ok) throw new Error(r.error)
   return r.quote.monthlySen
 }
@@ -110,16 +112,30 @@ describe("public pages", () => {
 
     const out = page.getByTestId("monthly-instalment")
     const depositInput = page.getByLabel("Deposit (RM)")
-    // duration change
+    const options = page.getByTestId("plan-option")
+    // 60 months: only Plan A offers it → no plan picker, Plan A's figure
+    await expect.poll(() => out.innerText()).toContain(formatRM(expected(50_000, 60)))
+    expect(await options.count()).toBe(0)
+    // duration change: both plans compete, the cheapest is selected and marked
     await page.getByText("24 bulan", { exact: true }).click()
-    await expect.poll(() => out.innerText()).toContain(formatRM(expected(50_000, 24)))
+    await expect.poll(() => out.innerText()).toContain(formatRM(expected(50_000, 24, cheapPlan)))
+    await expect.poll(() => options.count()).toBe(2)
+    expect(await options.first().innerText()).toMatch(/TEST Plan Jimat[\s\S]*Paling jimat/)
+    expect(await page.getByTestId("selected-plan").innerText()).toContain("TEST Plan Jimat")
+    expect(await options.nth(1).innerText()).toContain(formatRM(expected(50_000, 24)))
     // deposit typed
     await depositInput.fill("2000")
     await depositInput.press("Enter")
-    await expect.poll(() => out.innerText()).toContain(formatRM(expected(200_000, 24)))
+    await expect.poll(() => out.innerText()).toContain(formatRM(expected(200_000, 24, cheapPlan)))
     // slider
     await page.getByLabel("Pelaras deposit").fill("3000")
+    await expect.poll(() => out.innerText()).toContain(formatRM(expected(300_000, 24, cheapPlan)))
+    // the customer picks the other plan; the choice survives later changes
+    await options.filter({ hasText: "TEST Plan A" }).click()
     await expect.poll(() => out.innerText()).toContain(formatRM(expected(300_000, 24)))
+    await page.getByText("36 bulan", { exact: true }).click()
+    await expect.poll(() => out.innerText()).toContain(formatRM(expected(300_000, 36)))
+    await page.getByText("24 bulan", { exact: true }).click()
     // above max → clamped or a friendly error, never the price
     await depositInput.fill("999999")
     await depositInput.press("Enter")
@@ -139,6 +155,7 @@ describe("public pages", () => {
     expect(msg).toContain("24")
     expect(msg).toContain(formatRM(expected(100_000, 24)))
     expect(findLeaks(msg)).toEqual([])
+    expect(msg).not.toContain("TEST Plan") // no plan name in the WhatsApp message
 
     await page.reload()
     await rec.settle()
@@ -167,13 +184,21 @@ describe("quote API", () => {
   const post = (body: unknown, ip = "203.0.113.10") =>
     fetch(`${BASE}/api/quote`, { method: "POST", headers: { "content-type": "application/json", "x-real-ip": ip }, body: typeof body === "string" ? body : JSON.stringify(body) })
 
-  it("returns ONLY the monthly instalment", async () => {
+  it("returns ONLY the plan names and monthly instalments, cheapest selected by default", async () => {
     const r = await post({ motorcycleId: activeId, depositSen: 100_000, months: 36 })
     expect(r.status).toBe(200)
     expect(r.headers.get("cache-control")).toContain("no-store")
     const j = await r.json()
-    expect(Object.keys(j).sort()).toEqual(["depositSen", "monthlySen", "months", "ok"])
-    expect(j.monthlySen).toBe(expected(100_000, 36))
+    expect(Object.keys(j).sort()).toEqual(["defaultPlanId", "depositSen", "months", "ok", "plans"])
+    expect(j.plans.map((p: { name: string }) => p.name)).toEqual(["TEST Plan Jimat", "TEST Plan A"])
+    for (const p of j.plans) expect(Object.keys(p).sort()).toEqual(["cheapest", "featured", "monthlySen", "name", "planId"])
+    expect(j.plans[0]).toMatchObject({ monthlySen: expected(100_000, 36, cheapPlan), cheapest: true, featured: false })
+    expect(j.plans[1]).toMatchObject({ monthlySen: expected(100_000, 36), cheapest: false })
+    expect(j.defaultPlanId).toBe(j.plans[0].planId)
+    // 60 months: only Plan A offers it
+    const only = await (await post({ motorcycleId: activeId, depositSen: 100_000, months: 60 })).json()
+    expect(only.plans).toHaveLength(1)
+    expect(only.plans[0]).toMatchObject({ name: "TEST Plan A", monthlySen: expected(100_000, 60), cheapest: true })
   })
   it("rejects invalid input", async () => {
     const cases: [unknown, number][] = [

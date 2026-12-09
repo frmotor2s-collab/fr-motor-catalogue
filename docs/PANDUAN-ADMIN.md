@@ -27,7 +27,13 @@ Owner terakhir yang aktif tidak boleh dinyahaktifkan.
    - `{ansuran}`
 
    **Jangan masukkan harga jualan dalam mesej.** Baris yang ruang isiannya tiada nilai akan dibuang secara automatik.
-3. **Pelan Pembiayaan**: cipta sekurang-kurangnya satu pelan.
+3. **Pelan Pembiayaan**: cipta sekurang-kurangnya satu pelan. Boleh cipta banyak pelan.
+   - **Semua pelan aktif ditawarkan untuk setiap motosikal** yang mempunyai harga jualan. Pelanggan boleh bandingkan dan pilih pelan dalam kalkulator.
+   - Secara automatik, kalkulator memilih pelan dengan **ansuran bulanan paling rendah** (ditanda *Paling jimat*) bagi deposit dan tempoh yang pelanggan pilih.
+   - Tanda **Disyorkan (bump)** pada satu pelan jika mahu pelan itu dipilih dahulu dan dipaparkan paling atas. Pelan paling jimat masih ditanda supaya pelanggan nampak. Hanya satu pelan boleh disyorkan pada satu masa.
+   - **Nama pelan dipaparkan kepada pelanggan.** Jangan letak kadar atau maklumat sulit dalam nama (cth guna "Pelan Koperasi", bukan "Bank X 6.5%"). Penyedia, kadar, faktor dan nota kekal sulit.
+   - Jika pelan tidak menawarkan sesuatu tempoh (cth 60 bulan), pelan itu tidak dipaparkan untuk tempoh tersebut.
+   - Mesej WhatsApp tidak menyebut nama pelan.
    - **Kadar tetap (flat rate)**: masukkan kadar tahunan (%). Formula:
      (harga − deposit + fi) × (1 + kadar × tahun) ÷ bulan.
    - **Faktor bayaran**: masukkan faktor bulanan bagi setiap tempoh, seperti dalam jadual penyedia pembiayaan.
@@ -41,11 +47,11 @@ Owner terakhir yang aktif tidak boleh dinyahaktifkan.
    Motosikal baharu **tidak aktif**, jadi belum dipaparkan di laman awam.
 2. **Harga & pembiayaan** (Owner):
    - Harga jualan dalaman (sulit)
-   - Pelan pembiayaan
    - Deposit minimum dan maksimum
    - Gandaan deposit (cth RM100)
 
    Deposit maksimum mesti kurang daripada harga jualan.
+   Jadual pratonton di bawah borang menunjukkan ansuran **semua pelan aktif** (hijau = paling jimat bagi tempoh itu).
    **Harga tunai & insurans** (Owner, dalam bahagian yang sama). Maklumat ini **dipaparkan** kepada pelanggan:
    - **Harga tunai asal**: harga besar, tidak termasuk insurans.
    - **Diskaun tunai** dalam RM. **Harga tunai akhir** dikira automatik (harga asal − diskaun).
@@ -71,7 +77,8 @@ Owner terakhir yang aktif tidak boleh dinyahaktifkan.
   3. Muat naik dengan mod **Kemas kini sahaja**, kemudian semak pratonton.
      Setiap baris menunjukkan perubahan (cth *Harga: RM10,000.00 → RM10,500.00*).
   4. Tekan **Sahkan import**.
-- Kadar pembiayaan diubah di **Pelan Pembiayaan**, dan perubahan terpakai kepada semua motosikal yang menggunakan pelan itu.
+- Kadar pembiayaan diubah di **Pelan Pembiayaan**, dan perubahan terpakai kepada semua motosikal.
+- Lajur `financing_plan` tidak lagi digunakan. Jika fail Excel lama masih ada lajur itu, ia diabaikan.
 
 ## Import Excel
 
@@ -85,7 +92,7 @@ Owner terakhir yang aktif tidak boleh dinyahaktifkan.
    - **Kemas kini sahaja**: hanya rekod sedia ada dikemas kini.
 3. **Muat naik & semak**. Belum ada apa-apa disimpan pada peringkat ini. Skrin pratonton menunjukkan:
    - bilangan yang akan ditambah, dikemas kini, dilangkau dan yang ada ralat;
-   - ralat bagi setiap baris (cth harga tidak sah, pelan tidak wujud, pendua dalam fail). Klik **Betulkan baris ini** untuk membetulkan terus di skrin, atau **Muat turun laporan ralat**, betulkan dalam Excel dan muat naik semula.
+   - ralat bagi setiap baris (cth harga tidak sah, pendua dalam fail). Klik **Betulkan baris ini** untuk membetulkan terus di skrin, atau **Muat turun laporan ralat**, betulkan dalam Excel dan muat naik semula.
 4. **Sahkan import**. Semua baris yang sah disimpan dalam **satu transaksi**: sama ada semua berjaya, atau tiada langsung.
    - Baris dengan ralat tidak diimport.
    - Motosikal yang tiada dalam fail tidak disentuh.
@@ -115,5 +122,5 @@ Promosi aktif dipaparkan di laman utama, halaman Promosi, kad katalog dan halama
 
 - **Ansuran di laman awam tidak sama dengan penyedia pembiayaan?**
   Semak kaedah, kadar, fi dan pembundaran pelan. Gunakan pratonton dalam borang pelan.
-- **Motosikal tidak dipaparkan?** Pastikan motosikal itu **Aktif**. Kalkulator hanya dipaparkan jika harga, pelan dan julat deposit telah ditetapkan.
+- **Motosikal tidak dipaparkan?** Pastikan motosikal itu **Aktif**. Kalkulator hanya dipaparkan jika harga jualan dan julat deposit telah ditetapkan, dan sekurang-kurangnya satu pelan pembiayaan aktif.
 - **Perubahan lambat dipaparkan?** Laman awam dikemas kini serta-merta selepas perubahan dalam dashboard. Jika tidak, tunggu sehingga 5 minit.

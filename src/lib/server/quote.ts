@@ -1,6 +1,7 @@
 import "server-only"
 
-import { calculateQuote, type FinancingPlanConfig, type QuoteResult } from "@/lib/finance/engine"
+import { quoteAllPlans, unionMonths, type ActivePlan, type PlanQuotes } from "@/lib/finance/compare-plans"
+import type { FinancingPlanConfig, QuoteResult } from "@/lib/finance/engine"
 import { createServiceClient } from "@/lib/supabase/service"
 
 /**
@@ -12,6 +13,8 @@ import { createServiceClient } from "@/lib/supabase/service"
 
 type PlanRow = {
   id: string
+  name: string
+  is_featured: boolean
   method: "flat_rate" | "payment_factor"
   annual_rate_percent: number
   additional_fee_sen: number
@@ -20,6 +23,7 @@ type PlanRow = {
   is_active: boolean
   financing_durations: { months: number; payment_factor: number | null }[]
 }
+
 
 function toPlanConfig(plan: PlanRow): FinancingPlanConfig {
   return {
@@ -34,78 +38,87 @@ function toPlanConfig(plan: PlanRow): FinancingPlanConfig {
 }
 
 const PLAN_SELECT =
-  "id, method, annual_rate_percent, additional_fee_sen, rounding_mode, rounding_increment_sen, is_active, financing_durations(months, payment_factor)"
+  "id, name, is_featured, method, annual_rate_percent, additional_fee_sen, rounding_mode, rounding_increment_sen, is_active, financing_durations(months, payment_factor)"
+
+/** Every ACTIVE plan that offers at least one duration. Server-only (rates stay here). */
+async function loadActivePlans(db: ReturnType<typeof createServiceClient>): Promise<ActivePlan[]> {
+  const { data } = await db.from("financing_plans").select(PLAN_SELECT).eq("is_active", true).order("name")
+  return ((data ?? []) as unknown as PlanRow[])
+    .filter((p) => p.financing_durations.length > 0)
+    .map((p) => ({ id: p.id, name: p.name, featured: p.is_featured, config: toPlanConfig(p) }))
+}
+
+export type { PlanOption, PlanQuotes } from "@/lib/finance/compare-plans"
 
 export type PublicQuoteResult =
-  | { ok: true; monthlySen: number; months: number; depositSen: number }
+  | ({ ok: true } & PlanQuotes)
   | { ok: false; error: Exclude<QuoteResult, { ok: true }>["error"] | "NOT_FOUND" }
 
-/** Full server-side quote for one ACTIVE motorcycle. Returns public-safe fields only. */
+/** Server-side quotes for one ACTIVE motorcycle across all active plans. Public-safe fields only. */
 export async function getPublicQuote(motorcycleId: string, depositSen: number, months: number): Promise<PublicQuoteResult> {
   const db = createServiceClient()
-  const { data: moto } = await db
-    .from("motorcycles")
-    .select("id, is_active, financing_plan_id, deposit_min_sen, deposit_max_sen, deposit_step_sen, motorcycle_prices(selling_price_sen)")
-    .eq("id", motorcycleId)
-    .eq("is_active", true)
-    .maybeSingle()
+  const [{ data: moto }, plans] = await Promise.all([
+    db
+      .from("motorcycles")
+      .select("id, is_active, deposit_min_sen, deposit_max_sen, deposit_step_sen, motorcycle_prices(selling_price_sen)")
+      .eq("id", motorcycleId)
+      .eq("is_active", true)
+      .maybeSingle(),
+    loadActivePlans(db),
+  ])
   if (!moto) return { ok: false, error: "NOT_FOUND" }
 
   const price = (moto.motorcycle_prices as { selling_price_sen: number } | null)?.selling_price_sen
-  if (!moto.financing_plan_id || !price) return { ok: false, error: "PLAN_UNAVAILABLE" }
+  if (!price || plans.length === 0) return { ok: false, error: "PLAN_UNAVAILABLE" }
 
-  const { data: plan } = await db.from("financing_plans").select(PLAN_SELECT).eq("id", moto.financing_plan_id).maybeSingle()
-  if (!plan) return { ok: false, error: "PLAN_UNAVAILABLE" }
-
-  const result = calculateQuote({
-    sellingPriceSen: price,
-    depositSen,
-    months,
-    plan: toPlanConfig(plan as unknown as PlanRow),
-    deposit: { minSen: moto.deposit_min_sen, maxSen: moto.deposit_max_sen, stepSen: moto.deposit_step_sen },
+  const r = quoteAllPlans(plans, price, depositSen, months, {
+    minSen: moto.deposit_min_sen,
+    maxSen: moto.deposit_max_sen,
+    stepSen: moto.deposit_step_sen,
   })
-  if (!result.ok) {
+  if (!r.ok) {
     // Never reveal that the deposit hit the (secret) price.
-    return { ok: false, error: result.error === "DEPOSIT_NOT_BELOW_PRICE" ? "DEPOSIT_ABOVE_MAX" : result.error }
+    return { ok: false, error: r.error === "DEPOSIT_NOT_BELOW_PRICE" ? "DEPOSIT_ABOVE_MAX" : r.error }
   }
-  return { ok: true, monthlySen: result.quote.monthlySen, months, depositSen }
+  return { ok: true, ...r.value }
 }
 
 export type StartingQuote = { monthlySen: number; months: number; depositSen: number }
 
+export type MotoForQuote = { id: string; deposit_min_sen: number; deposit_max_sen: number; deposit_step_sen: number }
+
 /**
- * "From RMxx/month" figure for catalogue cards: minimum deposit, longest
- * duration. Computed on the server; only the resulting numbers reach HTML.
+ * Starting figures for catalogue cards and the calculator: minimum deposit,
+ * longest duration offered by any active plan, and the quotes of every plan
+ * at that point. Computed on the server; only the resulting numbers reach HTML.
  */
 export async function getStartingQuotes(
-  motorcycles: { id: string; financing_plan_id: string | null; deposit_min_sen: number; deposit_max_sen: number; deposit_step_sen: number }[]
-): Promise<Map<string, StartingQuote>> {
-  const out = new Map<string, StartingQuote>()
-  const withPlan = motorcycles.filter((m) => m.financing_plan_id)
-  if (withPlan.length === 0) return out
+  motorcycles: MotoForQuote[]
+): Promise<{ durations: number[]; quotes: Map<string, StartingQuote & { plans: PlanQuotes }> }> {
+  const out = new Map<string, StartingQuote & { plans: PlanQuotes }>()
+  if (motorcycles.length === 0) return { durations: [], quotes: out }
 
   const db = createServiceClient()
-  const planIds = [...new Set(withPlan.map((m) => m.financing_plan_id!))]
-  const [{ data: prices }, { data: plans }] = await Promise.all([
-    db.from("motorcycle_prices").select("motorcycle_id, selling_price_sen").in("motorcycle_id", withPlan.map((m) => m.id)),
-    db.from("financing_plans").select(PLAN_SELECT).in("id", planIds),
+  const [{ data: prices }, plans] = await Promise.all([
+    db.from("motorcycle_prices").select("motorcycle_id, selling_price_sen").in("motorcycle_id", motorcycles.map((m) => m.id)),
+    loadActivePlans(db),
   ])
+  const durations = unionMonths(plans)
+  if (durations.length === 0) return { durations, quotes: out }
   const priceById = new Map((prices ?? []).map((p) => [p.motorcycle_id, p.selling_price_sen]))
-  const planById = new Map(((plans ?? []) as unknown as PlanRow[]).map((p) => [p.id, toPlanConfig(p)]))
 
-  for (const m of withPlan) {
+  for (const m of motorcycles) {
     const price = priceById.get(m.id)
-    const plan = planById.get(m.financing_plan_id!)
-    if (!price || !plan || plan.durations.length === 0) continue
-    const months = Math.max(...plan.durations.map((d) => d.months))
-    const r = calculateQuote({
-      sellingPriceSen: price,
-      depositSen: m.deposit_min_sen,
-      months,
-      plan,
-      deposit: { minSen: m.deposit_min_sen, maxSen: m.deposit_max_sen, stepSen: m.deposit_step_sen },
-    })
-    if (r.ok) out.set(m.id, { monthlySen: r.quote.monthlySen, months, depositSen: m.deposit_min_sen })
+    if (!price) continue
+    const deposit = { minSen: m.deposit_min_sen, maxSen: m.deposit_max_sen, stepSen: m.deposit_step_sen }
+    // Longest duration that at least one plan can quote for this motorcycle.
+    for (const months of [...durations].reverse()) {
+      const r = quoteAllPlans(plans, price, m.deposit_min_sen, months, deposit)
+      if (!r.ok) continue
+      const cheapest = Math.min(...r.value.plans.map((p) => p.monthlySen))
+      out.set(m.id, { monthlySen: cheapest, months, depositSen: m.deposit_min_sen, plans: r.value })
+      break
+    }
   }
-  return out
+  return { durations, quotes: out }
 }

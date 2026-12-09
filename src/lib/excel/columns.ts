@@ -10,7 +10,6 @@ export const IMPORT_COLUMNS = [
   { key: "minimum_deposit", required: false, note: "RM. Kosong = 0 (baharu) / kekal (kemas kini)" },
   { key: "maximum_deposit", required: false, note: "RM. Mesti kurang daripada harga jualan" },
   { key: "deposit_step", required: false, note: "RM. Gandaan deposit, cth 100" },
-  { key: "financing_plan", required: false, note: "Nama pelan pembiayaan yang telah dicipta dalam dashboard (tepat)" },
   { key: "cash_price", required: false, note: "AWAM. Harga tunai asal (harga besar) dalam RM, TIDAK termasuk insurans. Kosong = kekal / tiada harga tunai" },
   { key: "cash_discount", required: false, note: "AWAM. Diskaun tunai dalam RM, cth 500. Harga akhir = cash_price − cash_discount (dikira automatik)" },
   { key: "insurance_min", required: false, note: "AWAM. Anggaran insurans minimum (RM)" },
