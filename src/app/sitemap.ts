@@ -8,7 +8,7 @@ export const revalidate = 3600
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = getSiteUrl()
   const { data } = await createPublicClient().from("motorcycles").select("slug, updated_at").eq("is_active", true)
-  const pages = ["", "/katalog", "/promosi", "/hubungi"].map((p) => ({
+  const pages = ["", "/katalog", "/promosi", "/info-permohonan", "/hubungi"].map((p) => ({
     url: `${base}${p}`,
     changeFrequency: "daily" as const,
     priority: p === "" ? 1 : 0.8,
