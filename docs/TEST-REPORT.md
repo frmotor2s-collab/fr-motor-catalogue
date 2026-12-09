@@ -12,7 +12,7 @@
 | `npm run typecheck` | ✅ |
 | `npm run build` | ✅ all routes compile; public pages use ISR (5 min) |
 | `npm audit` | ✅ 0 vulnerabilities |
-| Unit tests (`npm test`) | ✅ 47 / 47 |
+| Unit tests (`npm test`) | ✅ 55 / 55 |
 | Database integration (`npm run test:db`) | ✅ 38 / 38 |
 | Browser e2e (`npm run test:e2e`) | ✅ 30 / 30 |
 
@@ -38,6 +38,7 @@
 | Catalogue, search, filters (brand, promo) | e2e `catalogue search and filters` |
 | Motorcycle detail (gallery, specs, promo) | e2e `detail page…` |
 | Calculator updates on deposit input, slider and duration; matches engine | e2e `detail page…` |
+| Auto-fit gambar (latar kosong → 4:3, objek tidak dipotong, latar pemandangan tidak diubah) | unit `image-fit` (8), e2e admin (muat naik 1:1 → 4:3; auto-fit dimatikan → kekal 1:1) |
 | Calculator accuracy (flat rate, factor, fees, rounding, validation) | unit `finance-engine` (18) |
 | WhatsApp link: correct number, URL-encoded message, no price | e2e `detail page…`, `updates the WhatsApp number` |
 | Inactive / unknown motorcycle → 404 | e2e |
