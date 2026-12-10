@@ -13,6 +13,7 @@ export function MotoImage({
   sizes,
   priority,
   className,
+  imageClassName,
   fit = "contain",
 }: {
   src: string | null | undefined
@@ -20,6 +21,8 @@ export function MotoImage({
   sizes: string
   priority?: boolean
   className?: string
+  /** Extra classes for the <img> (e.g. smaller padding on compact cards). */
+  imageClassName?: string
   fit?: "contain" | "cover"
 }) {
   return (
@@ -32,12 +35,12 @@ export function MotoImage({
           sizes={sizes}
           priority={priority}
           quality={75}
-          className={fit === "contain" ? "object-contain p-3" : "object-cover"}
+          className={cn(fit === "contain" ? "object-contain p-3" : "object-cover", imageClassName)}
         />
       ) : (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-zinc-400">
-          <Bike className="size-12" aria-hidden />
-          <span className="text-xs font-medium">Gambar akan dikemas kini</span>
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-2 text-center text-zinc-400 mc:gap-1">
+          <Bike className="size-12 mc:size-9" aria-hidden />
+          <span className="text-xs leading-tight font-medium mc:text-[10px]">Gambar akan dikemas kini</span>
         </div>
       )}
     </div>

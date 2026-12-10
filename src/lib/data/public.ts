@@ -160,23 +160,7 @@ export const getCatalogue = cache(async (): Promise<CatalogueItem[]> => {
   })
 })
 
-export type CatalogueFilters = { brand?: string; category?: string; promo?: boolean; q?: string }
-
-export function filterCatalogue(items: CatalogueItem[], f: CatalogueFilters): CatalogueItem[] {
-  const q = f.q?.trim().toLowerCase()
-  return items.filter(
-    (m) =>
-      (!f.brand || m.brand.toLowerCase() === f.brand.toLowerCase()) &&
-      (!f.category || m.category.toLowerCase() === f.category.toLowerCase()) &&
-      (!f.promo || m.promotions.length > 0) &&
-      (!q || `${m.brand} ${m.model} ${m.category}`.toLowerCase().includes(q))
-  )
-}
-
-export function filterOptions(items: CatalogueItem[]) {
-  const uniq = (v: string[]) => [...new Set(v.filter(Boolean))].sort((a, b) => a.localeCompare(b))
-  return { brands: uniq(items.map((m) => m.brand)), categories: uniq(items.map((m) => m.category)) }
-}
+export { filterCatalogue, filterOptions, type CatalogueFilters } from "@/lib/catalogue-filter"
 
 export const getMotorcycleBySlug = cache(async (slug: string): Promise<MotorcycleDetail | null> => {
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || slug.length > 120) return null
