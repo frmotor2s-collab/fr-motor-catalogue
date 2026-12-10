@@ -1,11 +1,13 @@
-import { BadgePercent, Bike, Headset, MessageCircle, Wallet } from "lucide-react"
+import { BadgePercent, Bike, Headset, Wallet } from "lucide-react"
+
+import { WhatsAppIcon } from "./whatsapp-icon"
 
 const ITEMS = [
   { Icon: Bike, title: "Pelbagai pilihan motosikal", text: "Pelbagai jenama dan model untuk kegunaan harian, kerja atau hobi." },
   { Icon: BadgePercent, title: "Bantuan permohonan pembiayaan", text: "Kami bantu anda menyediakan dan menghantar permohonan pembiayaan." },
   { Icon: Wallet, title: "Pilihan deposit fleksibel", text: "Pilih deposit dan tempoh yang sesuai dengan bajet bulanan anda." },
   { Icon: Headset, title: "Sokongan pelanggan", text: "Pasukan kami sedia membantu sebelum dan selepas pembelian." },
-  { Icon: MessageCircle, title: "Konsultasi terus melalui WhatsApp", text: "Tanya apa sahaja terus kepada kami — cepat dan mudah." },
+  { Icon: WhatsAppIcon, title: "Konsultasi terus melalui WhatsApp", text: "Tanya apa sahaja terus kepada kami — cepat dan mudah." },
 ]
 
 export function WhyChoose({ businessName }: { businessName: string }) {

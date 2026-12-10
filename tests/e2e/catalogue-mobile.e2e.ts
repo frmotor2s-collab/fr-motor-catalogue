@@ -112,6 +112,9 @@ describe("catalogue on phones", () => {
       expect(await card.getByTestId("card-cash-price").innerText()).toMatch(/Tunai\s*RM5,900\.00\s*RM6,100\.00/)
       expect(await card.innerText()).toMatch(/RM[\d,]+\.\d\d\s*\/bln/)
       expect(await card.locator("a[href*='wa.me']").getAttribute("aria-label")).toBe("WhatsApp tentang GridBrand Grid 02")
+    // official WhatsApp glyph on every WhatsApp button (card, header, floating)
+    expect(await card.locator("a[href*='wa.me'] svg[data-icon=whatsapp]").count()).toBe(1)
+    expect(await page.locator("a[href*='wa.me']:not(:has(svg[data-icon=whatsapp]))").count()).toBe(0)
       // the 2 view is roomier than the 2 × 2 view but still not too tall
       await choose(page, "2")
       const h2 = await page.getByTestId("moto-card").evaluateAll((c) => Math.max(...c.slice(0, 4).map((e) => e.getBoundingClientRect().height)))
