@@ -8,13 +8,17 @@ export function insuranceText(i: InsuranceEstimate): string {
 }
 
 /** Compact cash price line for catalogue cards. */
-export function CashPriceLine({ cash }: { cash: CashPrice }) {
+export function CashPriceLine({ cash, compact }: { cash: CashPrice; compact?: boolean }) {
   return (
-    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5" data-testid="card-cash-price">
-      <span className="text-xs font-medium text-zinc-500">Harga tunai</span>
-      <span className="text-base font-bold text-ink">{formatRM(cash.finalSen)}</span>
+    <div className={`flex flex-wrap items-baseline gap-x-2 gap-y-0.5 ${compact ? "mc:gap-x-1.5" : ""}`} data-testid="card-cash-price">
+      {compact ? (
+        <span className="text-xs font-medium text-zinc-500 mc:text-[11px]"><span className="mc:hidden">Harga tunai</span><span className="hidden mc:inline">Tunai</span></span>
+      ) : (
+        <span className="text-xs font-medium text-zinc-500">Harga tunai</span>
+      )}
+      <span className={`text-base font-bold text-ink ${compact ? "mc:text-sm" : ""}`}>{formatRM(cash.finalSen)}</span>
       {cash.discountSen > 0 && (
-        <span className="text-xs text-zinc-500 line-through" aria-label={`Harga asal ${formatRM(cash.priceSen)}`}>{formatRM(cash.priceSen)}</span>
+        <span className={`text-xs text-zinc-500 line-through ${compact ? "mc:text-[11px]" : ""}`} aria-label={`Harga asal ${formatRM(cash.priceSen)}`}>{formatRM(cash.priceSen)}</span>
       )}
     </div>
   )

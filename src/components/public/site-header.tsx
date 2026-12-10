@@ -16,7 +16,7 @@ export async function SiteHeader() {
     <header className="sticky top-0 z-40 border-b border-zinc-200 bg-white/95 backdrop-blur">
       <div className="relative mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4">
         <Brand logoPath={site.logo_path} name={site.business_name} />
-        <nav aria-label="Navigasi utama" className="hidden md:block">
+        <nav aria-label="Navigasi utama" className="hidden lg:block">
           <ul className="flex items-center gap-1">
             {NAV_LINKS.map((l) => (
               <li key={l.href}>

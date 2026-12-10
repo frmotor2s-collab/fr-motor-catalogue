@@ -13,6 +13,25 @@
   --color-wa-bright: #25d366;
 }
 
+/*
+ * Catalogue grid view on phones (< 640px), chosen by the visitor and stored in
+ * localStorage. The [data-catalogue] wrapper carries data-grid="1" | "2" | "4"
+ * (missing = "2", the default). Tablet and desktop ignore these variants.
+ *   m1: one large card per row      mc: compact cards (2 or 4 view)      m4: 2 x 2 view
+ */
+@custom-variant m1 {
+  @media (width < 40rem) { &:where([data-catalogue][data-grid="1"] *) { @slot; } }
+}
+@custom-variant m2 {
+  @media (width < 40rem) { &:where([data-catalogue]:not([data-grid="1"]):not([data-grid="4"]) *) { @slot; } }
+}
+@custom-variant mc {
+  @media (width < 40rem) { &:where([data-catalogue]:not([data-grid="1"]) *) { @slot; } }
+}
+@custom-variant m4 {
+  @media (width < 40rem) { &:where([data-catalogue][data-grid="4"] *) { @slot; } }
+}
+
 html {
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
