@@ -12,9 +12,9 @@
 | `npm run typecheck` | ✅ |
 | `npm run build` | ✅ all routes compile; public pages use ISR (5 min) |
 | `npm audit` | ✅ 0 vulnerabilities |
-| Unit tests (`npm test`) | ✅ 63 / 63 |
+| Unit tests (`npm test`) | ✅ 68 / 68 |
 | Database integration (`npm run test:db`) | ✅ 38 / 38 |
-| Browser e2e (`npm run test:e2e`) | ✅ 35 / 35 |
+| Browser e2e (`npm run test:e2e`) | ✅ 42 / 42 |
 
 **Failed tests: none.**
 
@@ -39,6 +39,8 @@
 | Phone grid views 1 / 2 / 4 at 360, 390 and 430 px (columns, no sideways scroll, nothing cut off, 2 × 2 fits a screen, WhatsApp button ≥ 44 px) | e2e `catalogue-mobile` |
 | Grid view saved per browser (localStorage), applied before paint (layout shift < 0.05, no hydration error), other visitors keep the default | e2e `catalogue-mobile` |
 | Sticky search: on screen after scrolling, instant results without reload, clear button, no-results message, works in every view, filters, shareable URL, admin order kept | e2e `catalogue-mobile`, unit `catalogue-filter` (8) |
+| Swipe gambar pada kad katalog (grid 1/2/4) dan galeri halaman motor: 1/N, berhenti di gambar pertama/terakhir, tidak tukar model, leretan pendek diabaikan, leretan menegak = scroll, tap masih buka model | e2e `swipe` (sentuhan sebenar Chromium melalui CDP), unit `swipe` |
+| Swipe model di luar gambar: kiri = seterusnya, kanan = sebelumnya, ikut susunan admin atau hasil carian, berhenti di model pertama/terakhir, butang ‹ ›; diabaikan pada slider deposit, ketika menaip, ketika menu dibuka, dan dengan tetikus | e2e `swipe` (telefon 360/390/430, tablet 768, desktop 1280) |
 | Tablet (768 px: 2 columns, menu button) and desktop (1280 px: 3 columns, inline filters), no phone switcher | e2e `catalogue-mobile` |
 | Motorcycle detail (gallery, specs, promo) | e2e `detail page…` |
 | Calculator updates on deposit input, slider and duration; matches engine | e2e `detail page…` |

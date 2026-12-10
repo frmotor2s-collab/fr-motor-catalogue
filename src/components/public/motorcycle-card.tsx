@@ -6,7 +6,7 @@ import { formatRM, formatRMShort } from "@/lib/money"
 import { buildWhatsAppUrl, fillTemplate, type WhatsAppConfig } from "@/lib/whatsapp"
 
 import { CashPriceLine } from "./cash-price"
-import { MotoImage } from "./moto-image"
+import { ImageCarousel } from "./image-carousel"
 import { StockBadge } from "./stock-status"
 import { WhatsAppLink } from "./whatsapp-link"
 
@@ -22,14 +22,17 @@ export function MotorcycleCard({
   whatsapp,
   priority,
   sizes = DEFAULT_SIZES,
+  navQuery = "",
 }: {
   item: CatalogueItem
   whatsapp: (WhatsAppConfig & { motorcycle_message: string }) | null
   priority?: boolean
   sizes?: string
+  /** Catalogue search/filter carried to the model page, so swiping follows the same results. */
+  navQuery?: string
 }) {
   const name = `${item.brand} ${item.model}`
-  const href = `/motor/${item.slug}`
+  const href = `/motor/${item.slug}${navQuery ? `?${navQuery}` : ""}`
   const promo = item.promotions[0]
   const waUrl = whatsapp
     ? buildWhatsAppUrl(whatsapp, fillTemplate(whatsapp.motorcycle_message, { motor: name }))
@@ -38,17 +41,18 @@ export function MotorcycleCard({
   return (
     <article data-testid="moto-card"
       className="group flex flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm transition-shadow hover:shadow-md mc:rounded-xl">
-      <Link href={href} className="relative block" tabIndex={-1} aria-hidden>
-        <MotoImage src={item.image?.url} alt={item.image?.alt ?? name} priority={priority}
-          sizes={sizes} className="aspect-[4/3]" imageClassName="mc:p-1.5" />
+      <div className="relative">
+        {/* swipe = next/previous photo of THIS model; tap = open the model */}
+        <ImageCarousel images={item.images} name={name} priority={priority} sizes={sizes} href={href}
+          className="aspect-[4/3]" imageClassName="mc:p-1.5" />
         {promo && (
-          <span className="absolute top-3 left-3 rounded-full bg-brand px-3 py-1 text-xs font-bold tracking-wide text-white uppercase shadow mc:top-1.5 mc:left-1.5 mc:max-w-[calc(100%-0.75rem)] mc:truncate mc:px-2 mc:py-0.5 mc:text-[10px]">
+          <span className="pointer-events-none absolute top-3 left-3 z-10 rounded-full bg-brand px-3 py-1 text-xs font-bold tracking-wide text-white uppercase shadow mc:top-1.5 mc:left-1.5 mc:max-w-[calc(100%-0.75rem)] mc:truncate mc:px-2 mc:py-0.5 mc:text-[10px]">
             {promo.badge}
           </span>
         )}
         <StockBadge stock={item.stock}
-          className="absolute top-3 right-3 mc:top-auto mc:right-auto mc:bottom-1.5 mc:left-1.5 mc:px-2 mc:text-[10px] mc:leading-4" />
-      </Link>
+          className="pointer-events-none absolute top-3 right-3 z-10 mc:top-auto mc:right-auto mc:bottom-1.5 mc:left-1.5 mc:px-2 mc:text-[10px] mc:leading-4" />
+      </div>
       <div className="flex flex-1 flex-col gap-3 p-4 sm:p-5 mc:gap-2 mc:p-3 m4:gap-1.5 m4:p-2.5">
         <div>
           <p className="text-xs font-semibold tracking-wider text-zinc-500 uppercase mc:truncate mc:text-[11px] mc:tracking-wide m4:hidden">
