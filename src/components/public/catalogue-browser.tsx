@@ -64,6 +64,15 @@ export function CatalogueBrowser({
     () => filterCatalogue(items, { q: deferredQ, brand: brand || undefined, category: category || undefined, promo }),
     [items, deferredQ, brand, category, promo]
   )
+  // carried to the model page so its swipe/next/previous follow these results
+  const navQuery = useMemo(() => {
+    const sp = new URLSearchParams()
+    if (deferredQ.trim()) sp.set("q", deferredQ.trim().slice(0, 60))
+    if (brand) sp.set("brand", brand)
+    if (category) sp.set("category", category)
+    if (promo) sp.set("promo", "1")
+    return sp.toString()
+  }, [deferredQ, brand, category, promo])
   const activeFilters = (brand ? 1 : 0) + (category ? 1 : 0) + (promo ? 1 : 0)
   const anyFilter = activeFilters > 0 || q.trim() !== ""
 
@@ -208,7 +217,7 @@ export function CatalogueBrowser({
       ) : (
         <div data-testid="catalogue-grid"
           className="mt-3 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 m2:grid-cols-2 m2:gap-3 m4:grid-cols-2 m4:gap-2">
-          {shown.map((m, i) => <MotorcycleCard key={m.id} item={m} whatsapp={whatsapp} priority={i < 2} sizes={SIZES[mode]} />)}
+          {shown.map((m, i) => <MotorcycleCard key={m.id} item={m} whatsapp={whatsapp} priority={i < 2} sizes={SIZES[mode]} navQuery={navQuery} />)}
         </div>
       )}
     </div>

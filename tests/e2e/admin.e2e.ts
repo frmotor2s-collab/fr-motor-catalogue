@@ -404,6 +404,9 @@ describe("owner", () => {
       expect(await rows.first().getByTestId("sort-position").innerText()).toBe("1");
       expect(await page.getByTestId("sort-dirty").innerText()).toMatch(/belum disimpan/);
 
+      // wait for the drop animation to finish (rows still sliding would make the click land on another row)
+      await expect.poll(() => rows.evaluateAll((els) => els.every((e) => !(e as HTMLElement).style.transform || (e as HTMLElement).style.transform === "none"))).toBe(true);
+      await page.waitForTimeout(300);
       // keyboard/touch-friendly buttons: move Sort A up one place
       await page.getByRole("button", { name: "Naikkan TestBrand Sort A" }).click();
       await expect.poll(async () => (await ids()).indexOf(sortA)).toBe(before.length - 2);

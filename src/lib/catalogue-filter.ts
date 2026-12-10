@@ -21,7 +21,7 @@ export function matchesQuery(m: Pick<CatalogueItem, "brand" | "model" | "categor
 }
 
 /** Keeps the given (admin-defined) order: never re-sorts. */
-export function filterCatalogue<T extends Pick<CatalogueItem, "brand" | "model" | "category" | "promotions">>(items: T[], f: CatalogueFilters): T[] {
+export function filterCatalogue<T extends Pick<CatalogueItem, "brand" | "model" | "category"> & { promotions: readonly unknown[] }>(items: T[], f: CatalogueFilters): T[] {
   return items.filter(
     (m) =>
       (!f.brand || m.brand.toLowerCase() === f.brand.toLowerCase()) &&

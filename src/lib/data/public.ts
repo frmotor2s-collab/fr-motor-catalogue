@@ -38,6 +38,8 @@ export type CatalogueItem = {
   category: string
   shortDescription: string
   image: PublicImage | null
+  /** All photos, primary first (swipeable on the card). */
+  images: PublicImage[]
   promotions: PublicPromotion[]
   startingQuote: StartingQuote | null
   cash: CashPrice | null
@@ -150,7 +152,7 @@ export const getCatalogue = cache(async (): Promise<CatalogueItem[]> => {
       slug: m.slug,
       category: m.category,
       shortDescription: m.short_description,
-      image: mapImages(m.motorcycle_images as ImageRow[], name)[0] ?? null,
+      ...(() => { const images = mapImages(m.motorcycle_images as ImageRow[], name); return { image: images[0] ?? null, images } })(),
       promotions: mapPromotions(m.promotion_motorcycles as unknown as PromoRow[]),
       startingQuote: q ? { monthlySen: q.monthlySen, months: q.months, depositSen: q.depositSen } : null,
       ...mapCash(m),

@@ -1,15 +1,15 @@
 import type { Metadata } from "next"
-import Link from "next/link"
 import { notFound } from "next/navigation"
-import { ChevronLeft, Tag } from "lucide-react"
+import { Tag } from "lucide-react"
 
 import { Gallery } from "@/components/public/gallery"
+import { ModelSwipe, type NavItem } from "@/components/public/model-swipe"
 import { PreorderInfo, SCHEMA_AVAILABILITY, StockBadge } from "@/components/public/stock-status"
 import { CashPriceBlock } from "@/components/public/cash-price"
 import { LoanCalculator } from "@/components/public/loan-calculator"
 import { promotionValidity } from "@/components/public/promotion-card"
 import { WhatsAppLink } from "@/components/public/whatsapp-link"
-import { getMotorcycleBySlug, getSettings } from "@/lib/data/public"
+import { getCatalogue, getMotorcycleBySlug, getSettings } from "@/lib/data/public"
 import { getSiteUrl } from "@/lib/env"
 import { buildWhatsAppUrl, fillTemplate, isWhatsAppConfigured } from "@/lib/whatsapp"
 
@@ -38,8 +38,10 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 export default async function MotorcyclePage({ params }: Params) {
   const { slug } = await params
-  const [m, { whatsapp }] = await Promise.all([getMotorcycleBySlug(slug), getSettings()])
+  const [m, { whatsapp }, all] = await Promise.all([getMotorcycleBySlug(slug), getSettings(), getCatalogue()])
   if (!m) notFound()
+  // catalogue order for model-to-model swiping (public fields only)
+  const order: NavItem[] = all.map((x) => ({ slug: x.slug, brand: x.brand, model: x.model, category: x.category, promotions: x.promotions.map(() => 1) }))
 
   const name = `${m.brand} ${m.model}`
   const waOk = isWhatsAppConfigured(whatsapp)
@@ -64,11 +66,7 @@ export default async function MotorcyclePage({ params }: Params) {
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:py-10">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      <nav aria-label="Breadcrumb" className="mb-4">
-        <Link href="/katalog" className="inline-flex min-h-10 items-center gap-1 text-sm font-medium text-zinc-600 hover:text-ink">
-          <ChevronLeft className="size-4" aria-hidden /> Katalog
-        </Link>
-      </nav>
+      <ModelSwipe key={m.slug} current={m.slug} order={order}>
 
       <div className="grid gap-8 lg:grid-cols-[1.2fr_1fr]">
         <div className="min-w-0">
@@ -145,6 +143,7 @@ export default async function MotorcyclePage({ params }: Params) {
           </section>
         )}
       </div>
+      </ModelSwipe>
     </div>
   )
 }

@@ -257,7 +257,8 @@ describe("catalogue on phones", () => {
     await choose(page, "4")
     await page.getByTestId("moto-card").filter({ hasText: "Alpha 150" }).getByRole("link", { name: "Butiran" }).click()
     await page.waitForURL(/\/motor\/test-alpha-150$/)
-    await page.waitForLoadState("networkidle")
+    // (not "networkidle": Next.js link prefetches can stay pending)
+    await page.getByTestId("selected-plan").first().waitFor()
     expect(await page.getByTestId("selected-plan").count()).toBeGreaterThan(0)
     expect(await page.locator("a[href*='wa.me']").count()).toBeGreaterThan(0)
     // outside the catalogue the floating WhatsApp button is back
