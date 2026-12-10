@@ -1,8 +1,8 @@
 "use client"
 
-import { MessageCircle } from "lucide-react"
-
 import { cn } from "@/lib/utils"
+
+import { WhatsAppIcon } from "./whatsapp-icon"
 
 export type EnquirySource =
   | "header" | "hero" | "floating" | "card" | "detail" | "calculator" | "promotion" | "contact" | "other"
@@ -52,7 +52,7 @@ export function WhatsAppLink({ href, source, motorcycleId, months, children, cla
         className
       )}
     >
-      <MessageCircle className="size-5 shrink-0" aria-hidden />
+      <WhatsAppIcon />
       {children}
     </a>
   )

@@ -406,8 +406,8 @@ describe("owner", () => {
 
       // keyboard/touch-friendly buttons: move Sort A up one place
       await page.getByRole("button", { name: "Naikkan TestBrand Sort A" }).click();
+      await expect.poll(async () => (await ids()).indexOf(sortA)).toBe(before.length - 2);
       const wanted = await ids();
-      expect(wanted.indexOf(sortA)).toBe(before.length - 2);
 
       await page.getByRole("button", { name: "Simpan Susunan" }).click();
       await expect
