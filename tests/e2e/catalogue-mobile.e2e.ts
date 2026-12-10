@@ -192,6 +192,20 @@ describe("catalogue on phones", () => {
     // the search bar is still on screen after scrolling, and usable without scrolling back up
     expect((await search.boundingBox())!.y).toBeLessThan(140)
 
+    // the one-tap view button in the sticky bar works while scrolled down (2 → 4 → 1 → 2)
+    await choose(page, "2")
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+    for (const g of ["4", "1", "2"]) {
+      await page.getByTestId("grid-cycle").click()
+      expect(await page.locator("[data-catalogue]").getAttribute("data-grid")).toBe(g)
+      expect(await page.getByTestId("grid-cycle").getAttribute("aria-label")).toContain(g === "4" ? "4 model" : `${g} model sebaris`)
+      expect((await page.getByTestId("grid-cycle").boundingBox())!.y).toBeLessThan(140)
+    }
+    expect(await page.evaluate(() => localStorage.getItem("fr-katalog-grid"))).toBe("2")
+    // the floating WhatsApp button is hidden on the phone catalogue (it covered the cards' buttons); header WhatsApp stays
+    expect(await page.locator(".floating-wa").isVisible()).toBe(false)
+    expect(await page.locator("header a[href*='wa.me']").isVisible()).toBe(true)
+
     // switch views while a search is active
     await search.fill("grid")
     await expect.poll(() => count(page)).toBe(4)
@@ -243,6 +257,8 @@ describe("catalogue on phones", () => {
     await page.waitForLoadState("networkidle")
     expect(await page.getByTestId("selected-plan").count()).toBeGreaterThan(0)
     expect(await page.locator("a[href*='wa.me']").count()).toBeGreaterThan(0)
+    // outside the catalogue the floating WhatsApp button is back
+    expect(await page.locator(".floating-wa").isVisible()).toBe(true)
     await ctx.close()
   })
 })
@@ -257,6 +273,8 @@ describe("catalogue on tablet and desktop", () => {
       await ready(page)
       expect(await columns(page)).toBe(cols)
       expect(await page.getByTestId("grid-switcher").isVisible()).toBe(false)
+      expect(await page.getByTestId("grid-cycle").isVisible()).toBe(false)
+      expect(await page.locator(".floating-wa").isVisible()).toBe(true)
       // tablet uses the menu button (the full menu no longer squeezes onto two lines)
       expect(await page.getByRole("navigation", { name: "Navigasi utama" }).isVisible()).toBe(vp.width >= 1024)
       expect(await noHorizontalOverflow(page)).toBe(true)

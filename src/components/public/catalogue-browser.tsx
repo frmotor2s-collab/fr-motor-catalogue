@@ -33,6 +33,7 @@ function GridIcon({ mode }: { mode: GridMode }) {
 }
 
 const GRID_LABEL: Record<GridMode, string> = { "1": "1 model sebaris", "2": "2 model sebaris", "4": "4 model (2 × 2)" }
+const NEXT_GRID: Record<GridMode, GridMode> = { "1": "2", "2": "4", "4": "1" }
 /** Active look of each switcher button, driven by CSS so it is right before hydration too. */
 const GRID_ACTIVE: Record<GridMode, string> = {
   "1": "m1:bg-ink m1:text-white m1:shadow",
@@ -140,6 +141,16 @@ export function CatalogueBrowser({
                 {activeFilters}
               </span>
             )}
+          </button>
+
+          {/* Phones: one-tap view change that stays reachable while scrolling (1 → 2 → 4 → 1). */}
+          <button type="button" onClick={() => chooseGrid(NEXT_GRID[mode])} data-testid="grid-cycle"
+            aria-label={`Tukar paparan (sekarang: ${GRID_LABEL[mode]})`} title="Tukar paparan"
+            className="grid size-11 shrink-0 place-items-center rounded-full border border-zinc-300 bg-white text-ink sm:hidden">
+            {/* icon follows the CSS state so it is right before hydration too */}
+            <span className="hidden m1:block"><GridIcon mode="1" /></span>
+            <span className="hidden m2:block"><GridIcon mode="2" /></span>
+            <span className="hidden m4:block"><GridIcon mode="4" /></span>
           </button>
 
           <div id="katalog-tapis"

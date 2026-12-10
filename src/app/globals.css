@@ -32,6 +32,12 @@
   @media (width < 40rem) { &:where([data-catalogue][data-grid="4"] *) { @slot; } }
 }
 
+/* Phones, catalogue page: the floating WhatsApp button would cover the cards'
+   own WhatsApp buttons; the sticky header WhatsApp button stays visible. */
+@media (width < 40rem) {
+  body:has([data-catalogue]) .floating-wa { display: none; }
+}
+
 html {
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
