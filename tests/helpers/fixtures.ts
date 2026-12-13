@@ -63,6 +63,7 @@ export async function cleanup() {
   await service.from("motorcycles").delete().like("slug", "test-%")
   await service.from("promotions").delete().like("title", "TEST %")
   await service.from("financing_plans").delete().like("name", "TEST %")
+  await service.from("customer_vehicles").delete().like("customer_name", "TEST %")
   await service.from("enquiry_events").delete().is("motorcycle_id", null).eq("source", "other")
   await service.from("rate_limits").delete().neq("key", "")
   const { data } = await service.auth.admin.listUsers({ perPage: 1000 })

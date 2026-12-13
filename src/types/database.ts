@@ -60,6 +60,82 @@ export type Database = {
         };
         Relationships: [];
       };
+      customer_vehicles: {
+        Row: {
+          address: string;
+          created_at: string;
+          created_by: string | null;
+          customer_name: string;
+          id: string;
+          insurance_expiry: string | null;
+          insurance_reminded_for: string | null;
+          last_reminded_at: string | null;
+          last_reminded_by: string | null;
+          notes: string;
+          phone: string;
+          plate_key: string | null;
+          plate_no: string;
+          roadtax_expiry: string | null;
+          roadtax_reminded_for: string | null;
+          updated_at: string;
+          whatsapp_consent: boolean;
+        };
+        ComputedFields: never;
+        Insert: {
+          address?: string;
+          created_at?: string;
+          created_by?: string | null;
+          customer_name: string;
+          id?: string;
+          insurance_expiry?: string | null;
+          insurance_reminded_for?: string | null;
+          last_reminded_at?: string | null;
+          last_reminded_by?: string | null;
+          notes?: string;
+          phone: string;
+          plate_key?: never;
+          plate_no: string;
+          roadtax_expiry?: string | null;
+          roadtax_reminded_for?: string | null;
+          updated_at?: string;
+          whatsapp_consent?: boolean;
+        };
+        Update: {
+          address?: string;
+          created_at?: string;
+          created_by?: string | null;
+          customer_name?: string;
+          id?: string;
+          insurance_expiry?: string | null;
+          insurance_reminded_for?: string | null;
+          last_reminded_at?: string | null;
+          last_reminded_by?: string | null;
+          notes?: string;
+          phone?: string;
+          plate_key?: never;
+          plate_no?: string;
+          roadtax_expiry?: string | null;
+          roadtax_reminded_for?: string | null;
+          updated_at?: string;
+          whatsapp_consent?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "customer_vehicles_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "customer_vehicles_last_reminded_by_fkey";
+            columns: ["last_reminded_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       enquiry_events: {
         Row: {
           created_at: string;
@@ -731,6 +807,8 @@ export type Database = {
           id: boolean;
           motorcycle_message: string;
           phone_number: string;
+          reminder_days: number;
+          reminder_message: string;
           show_floating_button: boolean;
           updated_at: string;
         };
@@ -743,6 +821,8 @@ export type Database = {
           id?: boolean;
           motorcycle_message?: string;
           phone_number?: string;
+          reminder_days?: number;
+          reminder_message?: string;
           show_floating_button?: boolean;
           updated_at?: string;
         };
@@ -754,6 +834,8 @@ export type Database = {
           id?: boolean;
           motorcycle_message?: string;
           phone_number?: string;
+          reminder_days?: number;
+          reminder_message?: string;
           show_floating_button?: boolean;
           updated_at?: string;
         };

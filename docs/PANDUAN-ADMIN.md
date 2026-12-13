@@ -135,6 +135,28 @@ Sel kosong semasa kemas kini bermaksud **kekalkan nilai sedia ada**.
 
 Promosi aktif dipaparkan di laman utama, halaman Promosi, kad katalog dan halaman motosikal.
 
+## Pelanggan & peringatan insurans/roadtax
+
+**Pelanggan → Tambah pelanggan** (Owner dan Staff):
+- nama, no plat, no telefon (WhatsApp), alamat (pilihan);
+- tarikh tamat insurans dan roadtax (pilihan);
+- kotak **Pelanggan bersetuju menerima peringatan melalui WhatsApp**: tanya pelanggan dahulu;
+- catatan dalaman.
+
+No plat dan nombor telefon diselaraskan automatik (`wxy1234` → `WXY 1234`, `012-345 6789` → `60123456789`). Satu no plat hanya boleh didaftarkan sekali. Hanya **Owner** boleh memadam rekod.
+
+**Peringatan** (menu kiri, dengan nombor merah):
+1. Senarai pelanggan yang insurans/roadtax tamat dalam **14 hari** (atau sudah tamat) muncul di sini, di kad Dashboard, dan sebagai nombor pada menu. Anda dimaklumkan dahulu; tiada mesej dihantar sendiri.
+2. Tekan **WhatsApp**: WhatsApp dibuka dengan mesej siap ditulis (nama, no plat, tarikh tamat). Semak, kemudian tekan Hantar di WhatsApp.
+3. Kembali dan tekan **Sudah dimaklumkan**. Rekod berpindah ke "Sudah dimaklumkan, menunggu renew".
+4. Selepas pelanggan renew, tekan **Sudah renew (+1 tahun)**, atau sunting tarikh baharu di rekod pelanggan. Peringatan akan muncul semula secara automatik tahun depan.
+
+Pelanggan tanpa persetujuan WhatsApp hanya dipaparkan dengan butang **Telefon**.
+
+Owner boleh menukar **tempoh peringatan** (1–90 hari) dan **templat mesej** di halaman **WhatsApp**. Ruang isian: `{nama}` `{plat}` `{butiran}` `{tarikh}`. Mesej tidak pernah mengandungi alamat atau harga.
+
+**Data peribadi (PDPA):** rekod pelanggan hanya boleh dilihat oleh admin yang log masuk, tidak sekali-kali di laman awam. Setiap perubahan direkodkan di Log Audit. Simpan hanya maklumat yang perlu, padam rekod pelanggan yang meminta, dan pastikan Dasar Privasi kedai menyebut penggunaan ini.
+
 ## Pengguna & keselamatan
 
 - **Pengguna Admin**: cipta akaun Owner atau Staff, sekat akaun, atau **Set semula kata laluan** jika kakitangan terlupa kata laluan. Pendaftaran awam dimatikan. (Jika Owner sendiri terlupa kata laluan: minta Owner lain, atau tetapkan di Supabase → Authentication → Users.)
