@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils"
 
 import { ADMIN_NAV } from "./nav"
 
-export function AdminSidebar({ name, role }: { name: string; role: "owner" | "staff" }) {
+export function AdminSidebar({ name, role, badges = {} }: { name: string; role: "owner" | "staff"; badges?: Record<string, number> }) {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
   const items = ADMIN_NAV.filter((i) => role === "owner" || !i.ownerOnly)
@@ -28,6 +28,11 @@ export function AdminSidebar({ name, role }: { name: string; role: "owner" | "st
               className={cn("flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium",
                 isActive(href) ? "bg-white/10 text-white" : "text-zinc-300 hover:bg-white/5 hover:text-white")}>
               <Icon className="size-4 shrink-0" aria-hidden /> {label}
+              {(badges[href] ?? 0) > 0 && (
+                <span className="ml-auto rounded-full bg-brand px-2 py-0.5 text-xs font-bold text-white" data-testid="nav-badge">
+                  {badges[href]}<span className="sr-only"> perlu tindakan</span>
+                </span>
+              )}
             </Link>
           </li>
         ))}
@@ -49,8 +54,9 @@ export function AdminSidebar({ name, role }: { name: string; role: "owner" | "st
     <>
       <div className="sticky top-0 z-30 flex h-14 items-center justify-between bg-ink px-4 lg:hidden">
         <p className="font-black text-white">FR <span className="text-brand">MOTOR</span> <span className="text-xs font-medium text-zinc-400">Admin</span></p>
-        <button type="button" onClick={() => setOpen(true)} aria-label="Buka menu" className="inline-flex size-11 items-center justify-center text-white">
+        <button type="button" onClick={() => setOpen(true)} aria-label="Buka menu" className="relative inline-flex size-11 items-center justify-center text-white">
           <Menu className="size-6" />
+          {Object.values(badges).some((n) => n > 0) && <span className="absolute top-2 right-2 size-2.5 rounded-full bg-brand" aria-hidden />}
         </button>
       </div>
       {open && (

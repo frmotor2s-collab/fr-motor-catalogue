@@ -2,6 +2,7 @@ import Link from "next/link"
 
 import { Badge, Card, EmptyState, PageTitle } from "@/components/admin/ui"
 import { requireAdmin } from "@/lib/auth"
+import { pendingReminderCount, reminderSettings } from "@/lib/server/reminders"
 import { createClient } from "@/lib/supabase/server"
 import { daysAgoIso, todayMYT } from "@/lib/utils"
 
@@ -25,7 +26,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const today = todayMYT()
 
   const count = (q: PromiseLike<{ count: number | null }>) => q.then((r) => r.count ?? 0)
-  const [total, active, livePromos, clicks30, clicksAll, recent, topClicks] = await Promise.all([
+  const [total, active, livePromos, clicks30, clicksAll, recent, topClicks, reminders, settings] = await Promise.all([
     count(db.from("motorcycles").select("id", { count: "exact", head: true })),
     count(db.from("motorcycles").select("id", { count: "exact", head: true }).eq("is_active", true)),
     count(
@@ -36,6 +37,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     count(db.from("enquiry_events").select("id", { count: "exact", head: true })),
     db.from("motorcycles").select("id, brand, model, is_active, updated_at").order("updated_at", { ascending: false }).limit(6),
     db.from("enquiry_events").select("motorcycle_id, motorcycles(brand, model)").gte("created_at", since30).not("motorcycle_id", "is", null).limit(5000),
+    pendingReminderCount(db).catch(() => 0),
+    reminderSettings(db),
   ])
 
   const byMoto = new Map<string, { name: string; n: number }>()
@@ -53,6 +56,13 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       <PageTitle title={`Selamat datang, ${admin.full_name || "Admin"}`} description="Ringkasan katalog dan pertanyaan WhatsApp." />
       {error === "owner_only" && (
         <p role="alert" className="mb-4 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800">Halaman itu hanya untuk Owner.</p>
+      )}
+      {reminders > 0 && (
+        <Link href="/admin/peringatan" data-testid="dashboard-reminders"
+          className="mb-6 flex items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-900 hover:bg-amber-100">
+          <span><strong>{reminders} pelanggan</strong> perlu diingatkan — insurans/roadtax tamat dalam {settings.days} hari atau sudah tamat.</span>
+          <span className="shrink-0 font-semibold underline">Lihat</span>
+        </Link>
       )}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <Stat label="Jumlah motosikal" value={total} />

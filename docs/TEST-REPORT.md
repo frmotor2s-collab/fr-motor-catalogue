@@ -1,7 +1,7 @@
 # Test Report — FR MOTOR
 
-**Date:** 2026-12-09
-**Branch:** `claude/phase-2-foundation`
+**Date:** 2026-12-13
+**Branch:** `claude/customer-reminders`
 **Environment:** local Supabase stack (Docker) + `next build && next start` + headless Chromium
 
 ## Summary
@@ -12,9 +12,9 @@
 | `npm run typecheck` | ✅ |
 | `npm run build` | ✅ all routes compile; public pages use ISR (5 min) |
 | `npm audit` | ✅ 0 vulnerabilities |
-| Unit tests (`npm test`) | ✅ 68 / 68 |
-| Database integration (`npm run test:db`) | ✅ 38 / 38 |
-| Browser e2e (`npm run test:e2e`) | ✅ 42 / 42 |
+| Unit tests (`npm test`) | ✅ 80 / 80 |
+| Database integration (`npm run test:db`) | ✅ 45 / 45 |
+| Browser e2e (`npm run test:e2e`) | ✅ 45 / 45 |
 
 **Failed tests: none.**
 
@@ -79,6 +79,19 @@
 | Site settings | e2e |
 | Users: create Staff, Staff restrictions, password reset | e2e |
 | Dashboard real counts, audit log | e2e |
+
+### Customer records & reminders (migrations 9 and 10)
+| Requirement | Test |
+|---|---|
+| Anon cannot read/insert customer data; signed-in non-admin sees nothing | integration `customers.test.ts` |
+| Staff add/read/update; only Owner deletes; audit log written | integration + e2e |
+| Plate unique ignoring spaces; phone/plate/name checks in DB | integration + e2e (clear message, input kept) |
+| Due list (14 days), dashboard card, sidebar badge | e2e `customers.e2e.ts` |
+| WhatsApp link: correct number, name, plate, date; no address, no IC, no price | e2e |
+| IC/passport: normalised, DB check, masked in list, searchable | unit + integration + e2e |
+| No consent → no WhatsApp button, phone link only | e2e |
+| Mark sent / renew +1 year; reminder window and template set by Owner | e2e |
+| Customer pages need sign-in; no customer data on public pages; phone width 375px | e2e |
 
 ### Responsive
 No horizontal scroll, and no interactive element under 24px (WCAG 2.5.8), on home, catalogue,
