@@ -28,7 +28,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
       {sp.created && <p role="status" className="mb-4 rounded-xl bg-green-50 px-3 py-2 text-sm text-green-800">Pelanggan ditambah.</p>}
       <Card>
         <CustomerForm initial={{
-          id: c.id, customer_name: c.customer_name, phone: c.phone, plate_no: c.plate_no, address: c.address,
+          id: c.id, customer_name: c.customer_name, phone: c.phone, ic_no: c.ic_no ?? "", plate_no: c.plate_no, address: c.address,
           insurance_expiry: c.insurance_expiry ?? "", roadtax_expiry: c.roadtax_expiry ?? "", whatsapp_consent: c.whatsapp_consent, notes: c.notes,
         }} />
       </Card>

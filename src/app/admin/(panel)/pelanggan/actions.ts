@@ -6,7 +6,7 @@ import { z } from "zod"
 
 import { dbErrorMessage, type ActionState } from "@/lib/action-state"
 import { checkAdmin } from "@/lib/auth"
-import { addOneYear, dueItems, normalizePhoneMY, normalizePlate } from "@/lib/customers"
+import { addOneYear, dueItems, normalizeIC, normalizePhoneMY, normalizePlate } from "@/lib/customers"
 import { reminderSettings } from "@/lib/server/reminders"
 import { createClient } from "@/lib/supabase/server"
 import type { Database } from "@/types/database"
@@ -19,6 +19,7 @@ const Schema = z.object({
   customer_name: z.string().trim().min(1, "Nama wajib diisi.").max(120, "Maksimum 120 aksara."),
   phone: z.string().nullable().refine((v) => v !== null, "Nombor telefon Malaysia tidak sah (contoh: 012-345 6789)."),
   plate_no: z.string().min(2, "No plat tidak sah.").max(15, "No plat terlalu panjang."),
+  ic_no: z.string().nullable().refine((v) => v !== null, "No IC tidak sah (12 digit MyKad, atau no pasport)."),
   address: z.string().trim().max(500, "Maksimum 500 aksara."),
   insurance_expiry: date,
   roadtax_expiry: date,
@@ -37,6 +38,7 @@ export async function saveCustomer(_prev: ActionState, fd: FormData): Promise<Ac
     customer_name: fd.get("customer_name") ?? "",
     phone: normalizePhoneMY(String(fd.get("phone") ?? "")),
     plate_no: normalizePlate(String(fd.get("plate_no") ?? "")),
+    ic_no: normalizeIC(String(fd.get("ic_no") ?? "")),
     address: String(fd.get("address") ?? "").replace(/\r\n/g, "\n"),
     insurance_expiry: fd.get("insurance_expiry"),
     roadtax_expiry: fd.get("roadtax_expiry"),
@@ -44,7 +46,7 @@ export async function saveCustomer(_prev: ActionState, fd: FormData): Promise<Ac
     notes: String(fd.get("notes") ?? "").replace(/\r\n/g, "\n"),
   })
   if (!parsed.success) return { ok: false, message: "Sila semak medan yang bertanda.", fieldErrors: fieldErrors(parsed.error) }
-  const row = { ...parsed.data, phone: parsed.data.phone! }
+  const row = { ...parsed.data, phone: parsed.data.phone!, ic_no: parsed.data.ic_no || null }
 
   const db = await createClient()
   const id = String(fd.get("id") ?? "")

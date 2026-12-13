@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import {
-  addOneYear, daysLeftText, dueItems, formatPhoneMY, normalizePhoneMY, normalizePlate, reminderDetails, reminderMessage,
+  addOneYear, daysLeftText, dueItems, formatIC, formatPhoneMY, maskIC, normalizeIC, normalizePhoneMY, normalizePlate, reminderDetails, reminderMessage,
 } from "@/lib/customers"
 
 describe("phone numbers (Malaysia)", () => {
@@ -69,5 +69,27 @@ describe("reminders", () => {
     expect(daysLeftText(0)).toBe("tamat hari ini")
     expect(daysLeftText(-3)).toBe("tamat 3 hari lalu")
     expect(daysLeftText(5)).toBe("5 hari lagi")
+  })
+})
+
+describe("IC / passport number", () => {
+  it("normalises MyKad and passport numbers", () => {
+    expect(normalizeIC("900101-14-1234")).toBe("900101141234")
+    expect(normalizeIC(" 900101 14 1234 ")).toBe("900101141234")
+    expect(normalizeIC("a1234567")).toBe("A1234567")
+    expect(normalizeIC("")).toBe("")
+    expect(normalizeIC("   ")).toBe("")
+  })
+  it("rejects likely typos and junk", () => {
+    expect(normalizeIC("900101-14-123")).toBeNull() // 11 digits
+    expect(normalizeIC("900101-14-12345")).toBeNull() // 13 digits
+    expect(normalizeIC("A12")).toBeNull()
+    expect(normalizeIC("A1234/567")).toBeNull()
+  })
+  it("formats and masks for display", () => {
+    expect(formatIC("900101141234")).toBe("900101-14-1234")
+    expect(formatIC("A1234567")).toBe("A1234567")
+    expect(maskIC("900101141234")).toBe("••••••-••-1234")
+    expect(maskIC("A1234567")).toBe("••••4567")
   })
 })

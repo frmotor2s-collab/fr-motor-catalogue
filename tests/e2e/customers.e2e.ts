@@ -29,11 +29,12 @@ afterAll(async () => {
 
 const row = (page: Page, plate: string) => page.locator(`[data-testid="reminder-row"][data-plate="${plate}"]`)
 
-async function addCustomer(page: Page, c: { name: string; plate: string; phone: string; address: string; ins: string; road: string; consent: boolean }) {
+async function addCustomer(page: Page, c: { name: string; plate: string; phone: string; ic?: string; address: string; ins: string; road: string; consent: boolean }) {
   await page.goto("/admin/pelanggan/baru")
   await page.getByLabel("Nama pelanggan *").fill(c.name)
   await page.getByLabel("No plat *").fill(c.plate)
   await page.getByLabel("No telefon (WhatsApp) *").fill(c.phone)
+  if (c.ic) await page.getByLabel("No IC / Pasport").fill(c.ic)
   await page.getByLabel("Alamat").fill(c.address)
   await page.getByLabel("Tarikh tamat insurans").fill(c.ins)
   await page.getByLabel("Tarikh tamat roadtax").fill(c.road)
@@ -46,9 +47,10 @@ describe("customers and reminders (staff)", () => {
   it("registers customers, lists the due one, opens WhatsApp text, marks sent, renews", async () => {
     const { ctx, page } = await login(browser, "staff@test.frmotor.local")
 
-    await addCustomer(page, { name: "TEST Ali", plate: "tst9001", phone: "012-345 6789", address: "TEST Jalan Rahsia 9", ins: later, road: soon, consent: true })
-    const saved = (await service.from("customer_vehicles").select("plate_no, phone, whatsapp_consent").eq("customer_name", "TEST Ali").single()).data
-    expect(saved).toEqual({ plate_no: "TST 9001", phone: "60123456789", whatsapp_consent: true })
+    await addCustomer(page, { name: "TEST Ali", plate: "tst9001", phone: "012-345 6789", ic: "900101 14 1234", address: "TEST Jalan Rahsia 9", ins: later, road: soon, consent: true })
+    const saved = (await service.from("customer_vehicles").select("plate_no, phone, ic_no, whatsapp_consent").eq("customer_name", "TEST Ali").single()).data
+    expect(saved).toEqual({ plate_no: "TST 9001", phone: "60123456789", ic_no: "900101141234", whatsapp_consent: true })
+    expect(await page.getByLabel("No IC / Pasport").inputValue()).toBe("900101-14-1234")
 
     await addCustomer(page, { name: "TEST Abu", plate: "TST 9002", phone: "0198887777", address: "", ins: soon, road: soon, consent: false })
 
@@ -64,6 +66,12 @@ describe("customers and reminders (staff)", () => {
     // Search
     await page.goto("/admin/pelanggan?q=9001")
     await expect.poll(() => page.locator('[data-testid="customer-row"]').count()).toBe(1)
+    // search by IC; the list shows only the last 4 digits
+    await page.goto("/admin/pelanggan?q=900101-14")
+    const icRow = await page.locator('[data-testid="customer-row"]').innerText()
+    expect(icRow).toContain("TST 9001")
+    expect(icRow).toContain("••••••-••-1234")
+    expect(icRow).not.toContain("900101")
     await page.goto("/admin/pelanggan?q=abu")
     expect(await page.locator('[data-testid="customer-row"]').innerText()).toContain("TST 9002")
 
@@ -83,6 +91,7 @@ describe("customers and reminders (staff)", () => {
     expect(text).toContain(`roadtax akan tamat pada ${formatDateMY(soon)}`)
     expect(text).not.toMatch(/insurans/i) // insurance is not due yet
     expect(text).not.toContain("Rahsia") // address never sent
+    expect(text).not.toMatch(/900101|141234/) // IC never sent
     expect(text).not.toMatch(/RM\s?\d/) // no prices
 
     // No consent: no WhatsApp button, phone link instead

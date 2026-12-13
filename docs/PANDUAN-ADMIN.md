@@ -138,12 +138,12 @@ Promosi aktif dipaparkan di laman utama, halaman Promosi, kad katalog dan halama
 ## Pelanggan & peringatan insurans/roadtax
 
 **Pelanggan → Tambah pelanggan** (Owner dan Staff):
-- nama, no plat, no telefon (WhatsApp), alamat (pilihan);
+- nama, no plat, no telefon (WhatsApp), **no IC / pasport** (pilihan), alamat (pilihan);
 - tarikh tamat insurans dan roadtax (pilihan);
 - kotak **Pelanggan bersetuju menerima peringatan melalui WhatsApp**: tanya pelanggan dahulu;
 - catatan dalaman.
 
-No plat dan nombor telefon diselaraskan automatik (`wxy1234` → `WXY 1234`, `012-345 6789` → `60123456789`). Satu no plat hanya boleh didaftarkan sekali. Hanya **Owner** boleh memadam rekod.
+No plat dan nombor telefon diselaraskan automatik (`wxy1234` → `WXY 1234`, `012-345 6789` → `60123456789`). No IC disimpan tanpa sengkang (`900101-14-1234`) dan di senarai hanya 4 digit terakhir dipaparkan; carian boleh guna no IC. Satu no plat hanya boleh didaftarkan sekali. Hanya **Owner** boleh memadam rekod.
 
 **Peringatan** (menu kiri, dengan nombor merah):
 1. Senarai pelanggan yang insurans/roadtax tamat dalam **14 hari** (atau sudah tamat) muncul di sini, di kad Dashboard, dan sebagai nombor pada menu. Anda dimaklumkan dahulu; tiada mesej dihantar sendiri.
@@ -153,7 +153,7 @@ No plat dan nombor telefon diselaraskan automatik (`wxy1234` → `WXY 1234`, `01
 
 Pelanggan tanpa persetujuan WhatsApp hanya dipaparkan dengan butang **Telefon**.
 
-Owner boleh menukar **tempoh peringatan** (1–90 hari) dan **templat mesej** di halaman **WhatsApp**. Ruang isian: `{nama}` `{plat}` `{butiran}` `{tarikh}`. Mesej tidak pernah mengandungi alamat atau harga.
+Owner boleh menukar **tempoh peringatan** (1–90 hari) dan **templat mesej** di halaman **WhatsApp**. Ruang isian: `{nama}` `{plat}` `{butiran}` `{tarikh}`. Mesej tidak pernah mengandungi alamat, no IC atau harga.
 
 **Data peribadi (PDPA):** rekod pelanggan hanya boleh dilihat oleh admin yang log masuk, tidak sekali-kali di laman awam. Setiap perubahan direkodkan di Log Audit. Simpan hanya maklumat yang perlu, padam rekod pelanggan yang meminta, dan pastikan Dasar Privasi kedai menyebut penggunaan ini.
 

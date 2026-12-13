@@ -3,7 +3,7 @@ import { Plus, Search } from "lucide-react"
 
 import { Badge, buttonClass, Card, EmptyState, inputClass, PageTitle } from "@/components/admin/ui"
 import { requireAdmin } from "@/lib/auth"
-import { daysBetween, formatPhoneMY } from "@/lib/customers"
+import { daysBetween, formatPhoneMY, maskIC } from "@/lib/customers"
 import { createClient } from "@/lib/supabase/server"
 import { formatDateMY, todayMYT } from "@/lib/utils"
 
@@ -29,7 +29,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
   const page = Math.max(1, Number(sp.p) || 1)
   const db = await createClient()
   let query = db.from("customer_vehicles")
-    .select("id, customer_name, phone, plate_no, insurance_expiry, roadtax_expiry, whatsapp_consent", { count: "exact" })
+    .select("id, customer_name, phone, ic_no, plate_no, insurance_expiry, roadtax_expiry, whatsapp_consent", { count: "exact" })
     .order("customer_name").order("plate_no")
     .range((page - 1) * PAGE, page * PAGE - 1)
   if (q) {
@@ -39,6 +39,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
     const plate = q.toUpperCase().replace(/[^A-Z0-9]/g, "")
     const ors = [`customer_name.ilike.*${safe}*`]
     if (plate) ors.push(`plate_key.ilike.*${plate}*`)
+    if (plate.length >= 4) ors.push(`ic_no.like.*${plate}*`)
     if (digits.length >= 3) ors.push(`phone.like.*${digits}*`)
     query = query.or(ors.join(","))
   }
@@ -54,9 +55,9 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
       {sp.deleted && <p role="status" className="mb-4 rounded-xl bg-green-50 px-3 py-2 text-sm text-green-800">Rekod dipadam.</p>}
       <form className="mb-4 flex gap-2" role="search">
         <label className="relative flex-1">
-          <span className="sr-only">Cari nama, no plat atau telefon</span>
+          <span className="sr-only">Cari nama, no plat, telefon atau IC</span>
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-zinc-400" aria-hidden />
-          <input name="q" defaultValue={q} placeholder="Cari nama, no plat atau telefon…" className={`${inputClass} pl-9`} maxLength={60} />
+          <input name="q" defaultValue={q} placeholder="Cari nama, no plat, telefon atau IC…" className={`${inputClass} pl-9`} maxLength={60} />
         </label>
         <button className={buttonClass("secondary")}>Cari</button>
       </form>
@@ -75,7 +76,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
               {data!.map((c) => (
                 <tr key={c.id} className="hover:bg-zinc-50" data-testid="customer-row">
                   <td className="px-4 py-3"><Link href={`/admin/pelanggan/${c.id}`} className="font-bold whitespace-nowrap hover:underline">{c.plate_no}</Link></td>
-                  <td className="px-4 py-3">{c.customer_name}<span className="block text-xs text-zinc-500">{formatPhoneMY(c.phone)}</span></td>
+                  <td className="px-4 py-3">{c.customer_name}<span className="block text-xs text-zinc-500">{formatPhoneMY(c.phone)}{c.ic_no && <> · IC {maskIC(c.ic_no)}</>}</span></td>
                   <td className="px-4 py-3"><Expiry date={c.insurance_expiry} today={today} /></td>
                   <td className="px-4 py-3"><Expiry date={c.roadtax_expiry} today={today} /></td>
                   <td className="px-4 py-3">{c.whatsapp_consent ? <Badge tone="green">Setuju</Badge> : <Badge>Tiada</Badge>}</td>

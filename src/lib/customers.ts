@@ -19,6 +19,27 @@ export function formatPhoneMY(intl: string): string {
   return local
 }
 
+/**
+ * IC / passport: "900101-14-1234" → "900101141234", " a1234567 " → "A1234567".
+ * Empty string for no value; null if invalid (MyKad = 12 digits; passport = 5–20 letters/digits).
+ */
+export function normalizeIC(input: string): string | null {
+  const raw = input.toUpperCase().replace(/[\s-]/g, "")
+  if (!raw) return ""
+  // 11 or 13 digits is almost always a MyKad with a digit missing or extra
+  return /^[A-Z0-9]{5,20}$/.test(raw) && !/^([0-9]{11}|[0-9]{13})$/.test(raw) ? raw : null
+}
+
+/** "900101141234" → "900101-14-1234" (display); passport numbers unchanged. */
+export function formatIC(ic: string): string {
+  return /^[0-9]{12}$/.test(ic) ? `${ic.slice(0, 6)}-${ic.slice(6, 8)}-${ic.slice(8)}` : ic
+}
+
+/** Last 4 characters only, for lists: "••••••-••-1234". */
+export function maskIC(ic: string): string {
+  return /^[0-9]{12}$/.test(ic) ? `••••••-••-${ic.slice(8)}` : `••••${ic.slice(-4)}`
+}
+
 /** " wxy1234 " → "WXY 1234", "w 1234a" → "W 1234 A". Empty string if nothing usable. */
 export function normalizePlate(input: string): string {
   const raw = input.toUpperCase().replace(/[^A-Z0-9]/g, "")

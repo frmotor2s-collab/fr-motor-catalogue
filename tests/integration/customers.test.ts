@@ -36,7 +36,7 @@ describe("customer_vehicles access", () => {
   it("public (anon) cannot read or write customer data", async () => {
     await service.from("customer_vehicles").insert(row({ plate_no: "TST 1000" }))
     expect((await pub.from("customer_vehicles").select("*")).error?.code).toBe("42501")
-    expect((await pub.from("customer_vehicles").select("phone, address")).error?.code).toBe("42501")
+    expect((await pub.from("customer_vehicles").select("phone, address, ic_no")).error?.code).toBe("42501")
     expect((await pub.from("customer_vehicles").insert(row({ plate_no: "TST 1009" }))).error?.code).toBe("42501")
   })
 
@@ -74,6 +74,8 @@ describe("customer_vehicles access", () => {
     expect((await staff.from("customer_vehicles").insert(row({ plate_no: "TST 3003", phone: "0123456789" }))).error?.code).toBe("23514")
     expect((await staff.from("customer_vehicles").insert(row({ plate_no: "tst 3003" }))).error?.code).toBe("23514")
     expect((await staff.from("customer_vehicles").insert(row({ plate_no: "TST 3003", customer_name: " " }))).error?.code).toBe("23514")
+    expect((await staff.from("customer_vehicles").insert(row({ plate_no: "TST 3003", ic_no: "900101-14-1234" }))).error?.code).toBe("23514")
+    expect((await staff.from("customer_vehicles").insert(row({ plate_no: "TST 3003", ic_no: "900101141234" }))).error).toBeNull()
   })
 
   it("every change is written to the owner-only audit log", async () => {

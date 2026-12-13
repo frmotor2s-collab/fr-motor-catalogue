@@ -6,7 +6,7 @@ import { FormMessage, SubmitButton } from "@/components/admin/form-status"
 import { TextAreaField, TextField } from "@/components/admin/ui"
 import { useUnsavedGuard } from "@/components/admin/use-unsaved-guard"
 import { initialActionState } from "@/lib/action-state"
-import { formatPhoneMY, normalizePhoneMY, normalizePlate } from "@/lib/customers"
+import { formatIC, formatPhoneMY, normalizeIC, normalizePhoneMY, normalizePlate } from "@/lib/customers"
 
 import { saveCustomer } from "./actions"
 
@@ -14,6 +14,7 @@ export type CustomerValues = {
   id?: string
   customer_name: string
   phone: string
+  ic_no: string
   plate_no: string
   address: string
   insurance_expiry: string
@@ -23,13 +24,13 @@ export type CustomerValues = {
 }
 
 export const EMPTY_CUSTOMER: CustomerValues = {
-  customer_name: "", phone: "", plate_no: "", address: "", insurance_expiry: "", roadtax_expiry: "", whatsapp_consent: false, notes: "",
+  customer_name: "", phone: "", ic_no: "", plate_no: "", address: "", insurance_expiry: "", roadtax_expiry: "", whatsapp_consent: false, notes: "",
 }
 
 /** Controlled fields, so nothing typed is lost when the server rejects the form. */
 export function CustomerForm({ initial }: { initial: CustomerValues }) {
   const [state, action] = useActionState(saveCustomer, initialActionState)
-  const [v, setV] = useState({ ...initial, phone: initial.phone ? formatPhoneMY(initial.phone) : "" })
+  const [v, setV] = useState({ ...initial, phone: initial.phone ? formatPhoneMY(initial.phone) : "", ic_no: initial.ic_no ? formatIC(initial.ic_no) : "" })
   const [saved, setSaved] = useState(v)
   const dirty = JSON.stringify(v) !== JSON.stringify(saved)
   const current = useRef(v)
@@ -41,6 +42,7 @@ export function CustomerForm({ initial }: { initial: CustomerValues }) {
   const set = <K extends keyof CustomerValues>(k: K) => (ev: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setV((cur) => ({ ...cur, [k]: ev.target.type === "checkbox" ? (ev.target as HTMLInputElement).checked : ev.target.value }))
   const phoneOk = !v.phone || normalizePhoneMY(v.phone) !== null
+  const icOk = normalizeIC(v.ic_no) !== null
 
   return (
     <form action={action} className="space-y-4" data-testid="customer-form">
@@ -52,6 +54,10 @@ export function CustomerForm({ initial }: { initial: CustomerValues }) {
           onBlur={() => setV((cur) => ({ ...cur, plate_no: normalizePlate(cur.plate_no) }))} hint="Contoh: WXY 1234 (huruf besar & jarak diselaraskan automatik)." className="uppercase" />
         <TextField label="No telefon (WhatsApp) *" name="phone" value={v.phone} onChange={set("phone")} error={e.phone ?? (phoneOk ? undefined : "Nombor telefon Malaysia tidak sah (contoh: 012-345 6789).")}
           inputMode="tel" required autoComplete="off" hint="Contoh: 012-345 6789" />
+        <TextField label="No IC / Pasport" name="ic_no" value={v.ic_no} onChange={set("ic_no")} maxLength={24} autoComplete="off" className="uppercase"
+          error={e.ic_no ?? (icOk ? undefined : "No IC tidak sah (12 digit MyKad, atau no pasport).")}
+          onBlur={() => setV((cur) => { const n = normalizeIC(cur.ic_no); return n ? { ...cur, ic_no: formatIC(n) } : cur })}
+          hint="Pilihan. Contoh: 900101-14-1234. Tidak dimasukkan dalam mesej WhatsApp." />
       </div>
       <TextAreaField label="Alamat" name="address" value={v.address} onChange={set("address")} error={e.address} rows={3} maxLength={500} />
       <div className="grid gap-4 sm:grid-cols-2">

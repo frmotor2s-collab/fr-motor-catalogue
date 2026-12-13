@@ -66,6 +66,7 @@ export type Database = {
           created_at: string;
           created_by: string | null;
           customer_name: string;
+          ic_no: string | null;
           id: string;
           insurance_expiry: string | null;
           insurance_reminded_for: string | null;
@@ -86,6 +87,7 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           customer_name: string;
+          ic_no?: string | null;
           id?: string;
           insurance_expiry?: string | null;
           insurance_reminded_for?: string | null;
@@ -105,6 +107,7 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           customer_name?: string;
+          ic_no?: string | null;
           id?: string;
           insurance_expiry?: string | null;
           insurance_reminded_for?: string | null;
