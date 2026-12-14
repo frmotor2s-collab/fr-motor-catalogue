@@ -103,7 +103,7 @@ describe("six options: package × provider pricing", () => {
     expect(r.value.plans.find((p) => p.planId === "B-other")).toMatchObject({ pkg: "B", provider: "other" })
   })
   it("names options the same way everywhere", () => {
-    expect(optionLabel("A", "jcl")).toBe("Pelan A – JCL")
+    expect(optionLabel("A", "jcl")).toBe("Pelan A – JCL Credit")
     expect(optionLabel("C", "other")).toBe("Pelan C – Lain-lain")
   })
 })

@@ -11,10 +11,10 @@ export type PackageCode = (typeof PACKAGES)[number]
 export const PROVIDERS = ["jcl", "other"] as const
 export type ProviderGroup = (typeof PROVIDERS)[number]
 
-export const PROVIDER_LABEL: Record<ProviderGroup, string> = { jcl: "JCL", other: "Lain-lain" }
+export const PROVIDER_LABEL: Record<ProviderGroup, string> = { jcl: "JCL Credit", other: "Lain-lain" }
 export const PROVIDER_NOTE: Record<ProviderGroup, string> = { jcl: "", other: "AEON · Parkson · Chailease" }
 
-/** "Pelan A – JCL", "Pelan B – Lain-lain" (customer-facing name of an option). */
+/** "Pelan A – JCL Credit", "Pelan B – Lain-lain" (customer-facing name of an option). */
 export function optionLabel(pkg: PackageCode, provider: ProviderGroup): string {
   return `Pelan ${pkg} – ${PROVIDER_LABEL[provider]}`
 }

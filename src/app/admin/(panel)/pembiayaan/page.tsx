@@ -50,7 +50,7 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
   return (
     <>
       <PageTitle title="Pelan Pembiayaan"
-        description="Sulit — hanya Owner. Enam pilihan: Pelan A/B/C × JCL/Lain-lain. Hadiah ditentukan oleh Pelan (A/B/C), bukan pembiayaan. Pelanggan nampak nama pilihan, hadiah dan ansuran bulanan sahaja."
+        description="Sulit — hanya Owner. Enam pilihan: Pelan A/B/C × JCL Credit/Lain-lain. Hadiah ditentukan oleh Pelan (A/B/C), bukan pembiayaan. Pelanggan nampak nama pilihan, hadiah dan ansuran bulanan sahaja."
         actions={<Link href="/admin/pembiayaan/baru" className={buttonClass()}><Plus className="size-4" /> Cipta pelan</Link>} />
       {sp.deleted && <p role="status" className="mb-4 rounded-xl bg-green-50 px-3 py-2 text-sm text-green-800">Pelan dipadam.</p>}
 

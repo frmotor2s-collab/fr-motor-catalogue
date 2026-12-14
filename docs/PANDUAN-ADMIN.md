@@ -29,25 +29,25 @@ Owner terakhir yang aktif tidak boleh dinyahaktifkan.
    **Jangan masukkan harga jualan dalam mesej.** Baris yang ruang isiannya tiada nilai akan dibuang secara automatik.
 3. **Pelan Pembiayaan**: pelanggan memilih daripada **6 pilihan**:
 
-   | | JCL | Lain-lain (AEON · Parkson · Chailease) |
+   | | JCL Credit | Lain-lain (AEON · Parkson · Chailease) |
    |---|---|---|
-   | **Pelan A** | Pelan A – JCL | Pelan A – Lain-lain |
-   | **Pelan B** | Pelan B – JCL | Pelan B – Lain-lain |
-   | **Pelan C** | Pelan C – JCL | Pelan C – Lain-lain |
+   | **Pelan A** | Pelan A – JCL Credit | Pelan A – Lain-lain |
+   | **Pelan B** | Pelan B – JCL Credit | Pelan B – Lain-lain |
+   | **Pelan C** | Pelan C – JCL Credit | Pelan C – Lain-lain |
 
    - Setiap pelan dipadankan kepada satu pilihan melalui medan **Pilihan pelanggan**. Satu pilihan hanya boleh ada satu pelan.
-   - Pelanggan nampak label standard (cth *Pelan A – JCL*), **bukan** nama pelan dalaman. Penyedia, kadar, faktor dan nota kekal sulit.
+   - Pelanggan nampak label standard (cth *Pelan A – JCL Credit*), **bukan** nama pelan dalaman. Penyedia, kadar, faktor dan nota kekal sulit.
    - Pelan yang **tiada pilihan pelanggan** (atau tidak aktif) tidak dipaparkan kepada pelanggan. Ia disenaraikan di bawah *Pelan lain*.
-   - **Tambahan harga** (kad di atas halaman, Owner sahaja). Harga jualan motosikal = harga **Pelan A – JCL**. Harga pembiayaan pilihan lain dikira automatik:
+   - **Tambahan harga** (kad di atas halaman, Owner sahaja). Harga jualan motosikal = harga **Pelan A – JCL Credit**. Harga pembiayaan pilihan lain dikira automatik:
      - Pelan B = Pelan A + *tambahan B* (asal RM280)
      - Pelan C = Pelan B + *tambahan C* (asal RM180)
-     - Lain-lain = JCL + *tambahan Lain-lain* (asal RM430)
+     - Lain-lain = JCL Credit + *tambahan Lain-lain* (asal RM430)
 
      Jadual contoh di dalam kad menunjukkan harga bagi keenam-enam pilihan.
    - **Hadiah** ditentukan oleh Pelan (A/B/C), bukan penyedia. Urus di **Hadiah Percuma**.
-   - Kalkulator memilih pelan **Disyorkan (bump)** dahulu jika ada; jika tiada, pilihan dengan **ansuran paling rendah**. Tanda *Paling jimat* dibandingkan antara JCL dan Lain-lain dalam pelan yang sama.
+   - Kalkulator memilih pelan **Disyorkan (bump)** dahulu jika ada; jika tiada, pilihan dengan **ansuran paling rendah**. Tanda *Paling jimat* dibandingkan antara JCL Credit dan Lain-lain dalam pelan yang sama.
    - Jika pelan tidak menawarkan sesuatu tempoh (cth 60 bulan), pilihan itu tidak dipaparkan untuk tempoh tersebut.
-   - Mesej WhatsApp menyebut pilihan pelanggan (cth *Pelan: Pelan B – JCL*), tanpa harga jualan. Templat boleh guna `{pelan}`; jika tiada, baris *Pelan:* ditambah di hujung.
+   - Mesej WhatsApp menyebut pilihan pelanggan (cth *Pelan: Pelan B – JCL Credit*), tanpa harga jualan. Templat boleh guna `{pelan}`; jika tiada, baris *Pelan:* ditambah di hujung.
    - **Kadar tetap (flat rate)**: masukkan kadar tahunan (%). Formula:
      (harga pembiayaan − deposit + fi) × (1 + kadar × tahun) ÷ bulan.
    - **Faktor bayaran**: masukkan faktor bulanan bagi setiap tempoh, seperti dalam jadual penyedia pembiayaan.
@@ -154,7 +154,7 @@ Promosi aktif dipaparkan di laman utama, halaman Promosi, kad katalog dan halama
 ## Hadiah Percuma
 
 **Hadiah Percuma** (Owner dan Staff). Satu senarai hadiah bagi setiap Pelan A, B dan C,
-dikongsi oleh JCL dan Lain-lain. Kemas kini sekali sahaja.
+dikongsi oleh JCL Credit dan Lain-lain. Kemas kini sekali sahaja.
 
 - Pilih tab pelan, kemudian **Tambah hadiah** (nama wajib, keterangan pilihan).
 - Butang pada setiap hadiah: ↑ ↓ (susunan), ✎ (sunting), gambar kecil (pilihan), 🗑 (padam).

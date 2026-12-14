@@ -50,7 +50,7 @@ export function PlanPreview({ plans, sellingPrice, depositMin, depositMax, depos
   return (
     <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-zinc-50 p-4">
       <p className="text-sm font-semibold">Pratonton ansuran semua pelan aktif (deposit minimum) — hanya untuk Owner</p>
-      {unmatched.length > 0 && <p className="mt-1 text-xs text-amber-700">Tidak dipaparkan kepada pelanggan (belum dipadankan dengan Pelan A/B/C dan JCL/Lain-lain): {unmatched.map((p) => p.name).join(", ")}</p>}
+      {unmatched.length > 0 && <p className="mt-1 text-xs text-amber-700">Tidak dipaparkan kepada pelanggan (belum dipadankan dengan Pelan A/B/C dan JCL Credit/Lain-lain): {unmatched.map((p) => p.name).join(", ")}</p>}
       <table className="mt-2 w-full text-sm">
         <thead>
           <tr className="text-left text-xs text-zinc-500">

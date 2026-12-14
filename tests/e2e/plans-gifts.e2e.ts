@@ -113,7 +113,7 @@ describe("free gifts are managed once per package", () => {
     for (const pkg of PACKAGES) for (const g of GIFTS[pkg]) await addGiftInAdmin(page, pkg, g)
     // shown once per package, used by both providers
     await page.goto("/admin/hadiah?pelan=B")
-    expect(await page.locator("main").innerText()).toMatch(/Pelan B – JCL[\s\S]*Pelan B – Lain-lain/)
+    expect(await page.locator("main").innerText()).toMatch(/Pelan B – JCL Credit[\s\S]*Pelan B – Lain-lain/)
     expect(await page.getByTestId("gift-row").count()).toBe(1)
     const rows = await service.from("gift_items").select("package_code, name").like("name", "TEST %")
     expect(rows.data).toHaveLength(5) // each gift stored once, not per provider
@@ -210,7 +210,7 @@ describe("admin changes reach the public page", () => {
   it("changing the Lain-lain extra changes only the Lain-lain instalments", async () => {
     const { ctx, page } = await login(browser, "owner@test.frmotor.local")
     await page.goto("/admin/pembiayaan")
-    await page.getByLabel("Lain-lain lebih mahal daripada JCL (RM)").fill("500")
+    await page.getByLabel("Lain-lain lebih mahal daripada JCL Credit (RM)").fill("500")
     await page.getByRole("button", { name: "Simpan tambahan harga" }).click()
     await expect.poll(async () => (await service.from("financing_price_rules").select("other_extra_sen").single()).data?.other_extra_sen, { timeout: 15_000 }).toBe(50_000)
     await ctx.close()

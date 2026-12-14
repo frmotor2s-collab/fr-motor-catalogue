@@ -117,10 +117,10 @@ describe("public pages", () => {
     const options = page.getByTestId("provider-option")
     // the cheaper of the two at 24 months (checked, so the test does not depend on the rates)
     expect(expected(50_000, 24, cheapPlan)).toBeLessThan(expected(50_000, 24))
-    // 60 months: only Pelan A – JCL offers it → one financing choice
+    // 60 months: only Pelan A – JCL Credit offers it → one financing choice
     await expect.poll(() => out.innerText()).toContain(formatRM(expected(50_000, 60)))
     expect(await options.count()).toBe(1)
-    expect(await page.getByTestId("selected-plan").innerText()).toContain("Pelan A – JCL")
+    expect(await page.getByTestId("selected-plan").innerText()).toContain("Pelan A – JCL Credit")
     // duration change: both providers compete, the cheapest is selected and marked
     await page.getByText("24 bulan", { exact: true }).click()
     await expect.poll(() => out.innerText()).toContain(formatRM(expected(50_000, 24, cheapPlan)))
@@ -164,7 +164,7 @@ describe("public pages", () => {
     expect(msg).toContain(formatRM(expected(100_000, 24)))
     expect(findLeaks(msg)).toEqual([])
     expect(msg).not.toContain("TEST Plan") // internal plan names never sent
-    expect(msg).toContain("Pelan A – JCL") // the customer's chosen option is
+    expect(msg).toContain("Pelan A – JCL Credit") // the customer's chosen option is
 
     await page.reload()
     await rec.settle()
@@ -199,7 +199,7 @@ describe("quote API", () => {
     expect(r.headers.get("cache-control")).toContain("no-store")
     const j = await r.json()
     expect(Object.keys(j).sort()).toEqual(["defaultPlanId", "depositSen", "months", "ok", "plans"])
-    expect(j.plans.map((p: { name: string }) => p.name)).toEqual(["Pelan A – Lain-lain", "Pelan A – JCL"])
+    expect(j.plans.map((p: { name: string }) => p.name)).toEqual(["Pelan A – Lain-lain", "Pelan A – JCL Credit"])
     for (const p of j.plans) expect(Object.keys(p).sort()).toEqual(["cheapest", "featured", "monthlySen", "name", "pkg", "planId", "provider"])
     expect(j.plans[0]).toMatchObject({ monthlySen: expected(100_000, 36, cheapPlan), cheapest: true, featured: false })
     expect(j.plans[1]).toMatchObject({ monthlySen: expected(100_000, 36), cheapest: false })
@@ -207,7 +207,7 @@ describe("quote API", () => {
     // 60 months: only Plan A offers it
     const only = await (await post({ motorcycleId: activeId, depositSen: 100_000, months: 60 })).json()
     expect(only.plans).toHaveLength(1)
-    expect(only.plans[0]).toMatchObject({ name: "Pelan A – JCL", monthlySen: expected(100_000, 60), cheapest: true })
+    expect(only.plans[0]).toMatchObject({ name: "Pelan A – JCL Credit", monthlySen: expected(100_000, 60), cheapest: true })
   })
   it("rejects invalid input", async () => {
     const cases: [unknown, number][] = [
