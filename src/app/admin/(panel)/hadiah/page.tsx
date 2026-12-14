@@ -26,7 +26,7 @@ export default async function GiftsPage({ searchParams }: { searchParams: Promis
   return (
     <>
       <PageTitle title="Hadiah Percuma"
-        description="Hadiah ditentukan oleh Pelan (A, B, C). Satu senarai untuk setiap pelan, dikongsi oleh JCL dan Lain-lain — kemas kini sekali sahaja." />
+        description="Hadiah ditentukan oleh Pelan (A, B, C). Satu senarai untuk setiap pelan, dikongsi oleh JCL Credit dan Lain-lain — kemas kini sekali sahaja." />
       <nav aria-label="Pelan" className="mb-4 flex gap-2">
         {PACKAGES.map((p) => (
           <Link key={p} href={`/admin/hadiah?pelan=${p}`} aria-current={p === pkg ? "page" : undefined}

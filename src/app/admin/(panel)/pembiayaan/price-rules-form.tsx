@@ -27,12 +27,12 @@ export function PriceRulesForm({ values }: { values: { b: number; c: number; oth
       <div className="grid gap-4 sm:grid-cols-3">
         <TextField label="Pelan B lebih mahal daripada Pelan A (RM)" name="plan_b_extra" inputMode="decimal" value={b} onChange={(ev) => setB(ev.target.value)} error={e.plan_b_extra} />
         <TextField label="Pelan C lebih mahal daripada Pelan B (RM)" name="plan_c_extra" inputMode="decimal" value={c} onChange={(ev) => setC(ev.target.value)} error={e.plan_c_extra} />
-        <TextField label="Lain-lain lebih mahal daripada JCL (RM)" name="other_extra" inputMode="decimal" value={o} onChange={(ev) => setO(ev.target.value)} error={e.other_extra}
+        <TextField label="Lain-lain lebih mahal daripada JCL Credit (RM)" name="other_extra" inputMode="decimal" value={o} onChange={(ev) => setO(ev.target.value)} error={e.other_extra}
           hint="Lain-lain = AEON, Parkson, Chailease." />
       </div>
       <div className="rounded-xl bg-zinc-50 p-4 text-sm">
         <label className="flex flex-wrap items-center gap-2 font-semibold">
-          Contoh harga jualan motosikal (Pelan A – JCL), RM
+          Contoh harga jualan motosikal (Pelan A – JCL Credit), RM
           <input value={sample} onChange={(ev) => setSample(ev.target.value)} inputMode="decimal" placeholder="cth 6000" className="w-32 rounded-lg border border-zinc-300 px-2 py-1 font-normal" />
         </label>
         <table className="mt-3 w-full max-w-md">
@@ -46,7 +46,7 @@ export function PriceRulesForm({ values }: { values: { b: number; c: number; oth
             ))}
           </tbody>
         </table>
-        <p className="mt-2 text-xs text-zinc-500">Harga jualan setiap motosikal (di editor motosikal / Excel) ialah harga Pelan A – JCL. Kadar % ditetapkan pada setiap pelan di bawah.</p>
+        <p className="mt-2 text-xs text-zinc-500">Harga jualan setiap motosikal (di editor motosikal / Excel) ialah harga Pelan A – JCL Credit. Kadar % ditetapkan pada setiap pelan di bawah.</p>
       </div>
       <SubmitButton>Simpan tambahan harga</SubmitButton>
     </form>

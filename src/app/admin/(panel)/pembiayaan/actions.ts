@@ -116,7 +116,7 @@ export async function savePlan(_prev: ActionState, fd: FormData): Promise<Action
 
 function planError(error: { code?: string; message?: string }): ActionState {
   if (error.code === "23505" && error.message?.includes("one_per_combo"))
-    return { ok: false, message: "Pilihan ini sudah digunakan oleh pelan lain. Setiap pilihan (cth Pelan A – JCL) hanya boleh ada satu pelan.", fieldErrors: { option: "Sudah digunakan." } }
+    return { ok: false, message: "Pilihan ini sudah digunakan oleh pelan lain. Setiap pilihan (cth Pelan A – JCL Credit) hanya boleh ada satu pelan.", fieldErrors: { option: "Sudah digunakan." } }
   if (error.code === "23505") return { ok: false, message: "Nama pelan sudah digunakan.", fieldErrors: { name: "Sudah digunakan." } }
   return { ok: false, message: dbErrorMessage(error) }
 }
