@@ -1,7 +1,7 @@
 # Test Report — FR MOTOR
 
 **Date:** 2026-12-14
-**Branch:** `claude/plans-gifts`
+**Branch:** `claude/gift-sort-copy`
 **Environment:** local Supabase stack (Docker) + `next build && next start` + headless Chromium
 
 ## Summary
@@ -14,7 +14,7 @@
 | `npm audit` | ✅ 0 vulnerabilities |
 | Unit tests (`npm test`) | ✅ 85 / 85 |
 | Database integration (`npm run test:db`) | ✅ 50 / 50 |
-| Browser e2e (`npm run test:e2e`) | ✅ 58 / 58 |
+| Browser e2e (`npm run test:e2e`) | ✅ 59 / 59 |
 
 **Failed tests: none.**
 
@@ -103,6 +103,7 @@
 | Staff add / reorder gifts; Staff blocked from financing and price rules | e2e + integration `plans-gifts.test.ts` |
 | Public can read gifts but not write; image/poster paths checked in DB; price rules Owner-only and not public | integration |
 | One plan per option (unique), half mapping rejected; Staff cannot change mapping | integration |
+| Gift order by drag and drop (auto-saved) and ↑ ↓; copy gifts from another plan (same order, duplicates skipped, picture copied to its own file) | e2e |
 | Poster lightbox opens/closes (Escape), image loads only when opened | e2e |
 | Phone 360/390/768: no horizontal scroll, tap targets ≥ 44px | e2e |
 | Existing catalogue, calculator, admin, customers and swipe tests still pass | full e2e run |

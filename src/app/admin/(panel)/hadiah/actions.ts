@@ -67,25 +67,74 @@ export async function deleteGift(id: string): Promise<ActionState> {
   return done("Hadiah dipadam.")
 }
 
-/** Move one place up (-1) or down (+1) within its package; renumbers the package. */
-export async function moveGift(id: string, dir: -1 | 1): Promise<ActionState> {
+/**
+ * Save the whole order of one package at once (drag and drop / arrows).
+ * ids must be exactly the package's current gifts, so a stale screen is refused.
+ */
+export async function saveGiftOrder(pkg: string, ids: string[]): Promise<ActionState> {
   const denied = await admin()
   if (denied) return { ok: false, message: denied }
-  if (!z.uuid().safeParse(id).success || (dir !== -1 && dir !== 1)) return { ok: false, message: "Permintaan tidak sah." }
+  if (!isPackage(pkg) || !Array.isArray(ids) || ids.length > 200 || !ids.every((id) => z.uuid().safeParse(id).success) || new Set(ids).size !== ids.length)
+    return { ok: false, message: "Permintaan tidak sah." }
   const db = await createClient()
-  const { data: me } = await db.from("gift_items").select("package_code").eq("id", id).maybeSingle()
-  if (!me) return { ok: false, message: "Hadiah tidak dijumpai." }
-  const { data: all } = await db.from("gift_items").select("id").eq("package_code", me.package_code).order("sort_order").order("created_at")
-  const ids = (all ?? []).map((g) => g.id)
-  const i = ids.indexOf(id)
-  const j = i + dir
-  if (i < 0 || j < 0 || j >= ids.length) return { ok: true, message: "" }
-  ;[ids[i], ids[j]] = [ids[j], ids[i]]
-  for (const [n, gid] of ids.entries()) {
-    const { error } = await db.from("gift_items").update({ sort_order: n }).eq("id", gid)
+  const { data: all, error: e1 } = await db.from("gift_items").select("id, sort_order").eq("package_code", pkg)
+  if (e1) return { ok: false, message: dbErrorMessage(e1) }
+  const current = new Map((all ?? []).map((g) => [g.id, g.sort_order]))
+  if (current.size !== ids.length || !ids.every((id) => current.has(id)))
+    return { ok: false, message: "Senarai hadiah telah berubah. Muat semula halaman dan cuba lagi." }
+  for (const [n, id] of ids.entries()) {
+    if (current.get(id) === n) continue
+    const { error } = await db.from("gift_items").update({ sort_order: n }).eq("id", id)
     if (error) return { ok: false, message: dbErrorMessage(error) }
   }
   return done("Susunan disimpan.")
+}
+
+/**
+ * Copy the gifts of one package to another, appended in the same order.
+ * Gifts whose name already exists in the target (ignoring case/spaces) are skipped.
+ * Pictures are copied to a new file, so deleting one never breaks the other.
+ */
+export async function copyGifts(from: string, to: string): Promise<ActionState> {
+  const denied = await admin()
+  if (denied) return { ok: false, message: denied }
+  if (!isPackage(from) || !isPackage(to) || from === to) return { ok: false, message: "Pelan tidak sah." }
+  const db = await createClient()
+  const [{ data: src, error: e1 }, { data: dst, error: e2 }] = await Promise.all([
+    db.from("gift_items").select("name, description, image_path").eq("package_code", from).order("sort_order").order("created_at"),
+    db.from("gift_items").select("name, sort_order").eq("package_code", to),
+  ])
+  if (e1 || e2) return { ok: false, message: dbErrorMessage((e1 ?? e2)!) }
+  if (!src?.length) return { ok: false, message: `Pelan ${from} belum ada hadiah untuk disalin.` }
+  const key = (n: string) => n.trim().toLowerCase().replace(/\s+/g, " ")
+  const have = new Set((dst ?? []).map((g) => key(g.name)))
+  let next = Math.max(-1, ...(dst ?? []).map((g) => g.sort_order)) + 1
+  const rows: { package_code: string; name: string; description: string; image_path: string | null; sort_order: number }[] = []
+  let noImage = 0
+  for (const g of src) {
+    if (have.has(key(g.name))) continue
+    have.add(key(g.name))
+    let image: string | null = null
+    if (g.image_path) {
+      const target = `gifts/${crypto.randomUUID()}.${g.image_path.split(".").pop()}`
+      const { error } = await db.storage.from(BUCKET).copy(g.image_path, target)
+      if (error) noImage++
+      else image = target
+    }
+    rows.push({ package_code: to, name: g.name, description: g.description, image_path: image, sort_order: next++ })
+  }
+  const skipped = src.length - rows.length
+  if (rows.length === 0) return { ok: true, message: `Tiada hadiah baharu: semua ${skipped} hadiah Pelan ${from} sudah ada dalam Pelan ${to}.` }
+  const { error } = await db.from("gift_items").insert(rows)
+  if (error) {
+    const copied = rows.map((r) => r.image_path).filter((x): x is string => !!x)
+    if (copied.length) await db.storage.from(BUCKET).remove(copied)
+    return { ok: false, message: dbErrorMessage(error) }
+  }
+  const parts = [`${rows.length} hadiah disalin daripada Pelan ${from}.`]
+  if (skipped) parts.push(`${skipped} dilangkau kerana sudah ada.`)
+  if (noImage) parts.push(`${noImage} gambar gagal disalin; muat naik semula jika perlu.`)
+  return done(parts.join(" "))
 }
 
 /** path = an uploaded gifts/<uuid>.<ext>, or "" to remove the picture. */

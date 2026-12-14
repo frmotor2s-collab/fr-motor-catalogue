@@ -68,6 +68,8 @@ beforeAll(async () => {
 })
 afterAll(async () => {
   await service.from("financing_plans").delete().in("id", createdPlans)
+  const { data: pics } = await service.from("gift_items").select("image_path").like("name", "TEST %").not("image_path", "is", null)
+  if (pics?.length) await service.storage.from("motorcycle-images").remove(pics.map((p) => p.image_path!))
   await service.from("gift_items").delete().like("name", "TEST %")
   const { data: packs } = await service.from("gift_packages").select("poster_path").not("poster_path", "is", null)
   if (packs?.length) await service.storage.from("motorcycle-images").remove(packs.map((p) => p.poster_path!))
@@ -124,14 +126,32 @@ describe("free gifts are managed once per package", () => {
     const { ctx, page } = await login(browser, "staff@test.frmotor.local")
     await addGiftInAdmin(page, "C", "TEST Topi C")
     GIFTS.C.push("TEST Topi C")
-    // reorder: move it to the top of Pelan C
+    // reorder by dragging the handle: TEST Topi C (last) to the top, saved without any extra click
     const position = async () => (await page.getByTestId("gift-row").allInnerTexts()).findIndex((t) => t.includes("TEST Topi C"))
+    const dbOrder = async () => ((await service.from("gift_items").select("name").eq("package_code", "C").order("sort_order")).data ?? []).map((g) => g.name)
     expect(await position()).toBe(2)
-    for (const want of [1, 0]) {
-      await page.getByRole("button", { name: "Naikkan TEST Topi C" }).click()
-      await expect.poll(position, { timeout: 15_000 }).toBe(want)
-    }
-    expect(await page.getByTestId("gift-row").first().innerText()).toContain("TEST Topi C")
+    await page.waitForLoadState("networkidle")
+    const rows = page.getByTestId("gift-row")
+    const hb = (await rows.last().getByTestId("gift-drag").boundingBox())!
+    const tb = (await rows.first().boundingBox())!
+    await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2 - 10, { steps: 5 })
+    await page.mouse.move(hb.x + hb.width / 2, tb.y + 5, { steps: 20 })
+    await page.mouse.up()
+    await expect.poll(position).toBe(0)
+    expect(await rows.first().getByTestId("gift-position").innerText()).toBe("1")
+    await expect.poll(dbOrder, { timeout: 15_000 }).toEqual(["TEST Topi C", "TEST Beg C", "TEST Servis C"])
+    await page.getByText("Susunan disimpan.").waitFor({ timeout: 15_000 })
+    // arrow buttons do the same, one place at a time, and are saved too
+    await page.getByRole("button", { name: "Turunkan TEST Topi C" }).click()
+    await expect.poll(dbOrder, { timeout: 15_000 }).toEqual(["TEST Beg C", "TEST Topi C", "TEST Servis C"])
+    await expect.poll(() => page.getByRole("button", { name: "Naikkan TEST Topi C" }).isEnabled(), { timeout: 15_000 }).toBe(true)
+    await page.getByRole("button", { name: "Naikkan TEST Topi C" }).click()
+    await expect.poll(dbOrder, { timeout: 15_000 }).toEqual(["TEST Topi C", "TEST Beg C", "TEST Servis C"])
+    // persists after reload
+    await page.reload()
+    expect(await position()).toBe(0)
     GIFTS.C = ["TEST Topi C", "TEST Beg C", "TEST Servis C"]
     await page.goto("/admin/pembiayaan")
     expect(page.url()).toContain("error=owner_only")
@@ -257,6 +277,44 @@ describe("admin changes reach the public page", () => {
     await choose(pub, "B", "jcl")
     expect(await pub.getByTestId("poster-open").count()).toBe(0)
     await pub.close()
+  })
+
+  it("copy gifts from another plan: same order, no duplicates, own copy of the picture", async () => {
+    const { ctx, page } = await login(browser, "owner@test.frmotor.local")
+    page.on("dialog", (d) => void d.accept())
+    // give one Pelan C gift a picture
+    await page.goto("/admin/hadiah?pelan=C")
+    const png = await page.screenshot({ clip: { x: 0, y: 0, width: 120, height: 120 } })
+    await page.getByLabel("Gambar untuk TEST Beg C").setInputFiles({ name: "beg.png", mimeType: "image/png", buffer: png })
+    const imageOf = async (pkg: string, name: string) => (await service.from("gift_items").select("image_path").eq("package_code", pkg).eq("name", name).maybeSingle()).data?.image_path
+    await expect.poll(() => imageOf("C", "TEST Beg C"), { timeout: 20_000 }).toMatch(/^gifts\//)
+    const cImage = (await imageOf("C", "TEST Beg C"))!
+
+    await page.goto("/admin/hadiah?pelan=A")
+    const names = async () => page.getByTestId("gift-name").allInnerTexts()
+    expect(await names()).toEqual(GIFTS.A)
+    await page.getByRole("button", { name: /Salin daripada Pelan C/ }).click()
+    await page.getByText("3 hadiah disalin daripada Pelan C.").waitFor({ timeout: 15_000 })
+    await expect.poll(names, { timeout: 15_000 }).toEqual([...GIFTS.A, ...GIFTS.C])
+    // the copy has its own picture file
+    const aImage = await imageOf("A", "TEST Beg C")
+    expect(aImage).toMatch(/^gifts\//)
+    expect(aImage).not.toBe(cImage)
+    // copying again adds nothing
+    await page.getByRole("button", { name: /Salin daripada Pelan C/ }).click()
+    await page.getByText(/Tiada hadiah baharu/).waitFor({ timeout: 15_000 })
+    expect((await service.from("gift_items").select("id").eq("package_code", "A")).data).toHaveLength(GIFTS.A.length + GIFTS.C.length)
+    // deleting the copy keeps the original and its picture
+    await page.getByRole("button", { name: "Padam TEST Beg C" }).click()
+    await expect.poll(() => imageOf("A", "TEST Beg C"), { timeout: 15_000 }).toBeUndefined()
+    expect(await imageOf("C", "TEST Beg C")).toBe(cImage)
+    expect((await service.storage.from("motorcycle-images").download(cImage)).error).toBeNull()
+    // the public page shows the copied gifts under Pelan A
+    const pub = await browser.newPage({ baseURL: BASE })
+    await openDetail(pub, "A", "TEST Topi C")
+    expect((await pub.getByTestId("gift-list").locator("li").allInnerTexts()).map((g) => g.trim())).toEqual([...GIFTS.A, "TEST Topi C", "TEST Servis C"])
+    await pub.close()
+    await ctx.close()
   })
 
   it("fits a phone: no sideways scroll, tappable package and provider choices", async () => {
