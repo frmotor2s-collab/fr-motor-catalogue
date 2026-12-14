@@ -1,4 +1,5 @@
 import { calculateQuote, type FinancingPlanConfig, type QuoteResult } from "./engine"
+import type { PackageCode, ProviderGroup } from "./plan-pricing"
 
 /**
  * Compares every active financing plan for one motorcycle. Pure (no I/O) so
@@ -6,7 +7,16 @@ import { calculateQuote, type FinancingPlanConfig, type QuoteResult } from "./en
  * hold confidential rates. Only `PlanQuotes` (names + monthly) reach the browser.
  */
 
-export type ActivePlan = { id: string; name: string; featured: boolean; config: FinancingPlanConfig }
+export type ActivePlan = {
+  id: string
+  name: string
+  featured: boolean
+  config: FinancingPlanConfig
+  pkg: PackageCode
+  provider: ProviderGroup
+  /** Added to the motorcycle's selling price for this option (confidential). */
+  extraSen: number
+}
 
 /** All durations offered by at least one active plan, ascending. */
 export function unionMonths(plans: ActivePlan[]): number[] {
@@ -14,7 +24,7 @@ export function unionMonths(plans: ActivePlan[]): number[] {
 }
 
 /** One plan's figure for the customer: its public name and the monthly instalment only. */
-export type PlanOption = { planId: string; name: string; monthlySen: number; featured: boolean; cheapest: boolean }
+export type PlanOption = { planId: string; name: string; pkg: PackageCode; provider: ProviderGroup; monthlySen: number; featured: boolean; cheapest: boolean }
 
 export type PlanQuotes = { months: number; depositSen: number; plans: PlanOption[]; defaultPlanId: string }
 
@@ -38,8 +48,8 @@ export function quoteAllPlans(
   const options: Omit<PlanOption, "cheapest">[] = []
   let firstError: Exclude<QuoteResult, { ok: true }>["error"] | null = null
   for (const p of offered) {
-    const r = calculateQuote({ sellingPriceSen: priceSen, depositSen, months, plan: p.config, deposit })
-    if (r.ok) options.push({ planId: p.id, name: p.name, monthlySen: r.quote.monthlySen, featured: p.featured })
+    const r = calculateQuote({ sellingPriceSen: priceSen + p.extraSen, depositSen, months, plan: p.config, deposit })
+    if (r.ok) options.push({ planId: p.id, name: p.name, pkg: p.pkg, provider: p.provider, monthlySen: r.quote.monthlySen, featured: p.featured })
     else firstError ??= r.error
   }
   if (options.length === 0) return { ok: false, error: firstError ?? "PLAN_UNAVAILABLE" }

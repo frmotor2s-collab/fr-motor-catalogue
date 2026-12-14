@@ -7,6 +7,7 @@ import { z } from "zod"
 import { dbErrorMessage, type ActionState } from "@/lib/action-state"
 import { checkAdmin } from "@/lib/auth"
 import { toScaled } from "@/lib/finance/decimal"
+import { isPackage, isProvider } from "@/lib/finance/plan-pricing"
 import { revalidatePublic } from "@/lib/server/revalidate"
 import { createClient } from "@/lib/supabase/server"
 import { fieldErrors, rm } from "@/lib/validation/motorcycle"
@@ -57,6 +58,11 @@ export async function savePlan(_prev: ActionState, fd: FormData): Promise<Action
   })
   if (!parsed.success) return { ok: false, message: "Sila semak medan yang bertanda.", fieldErrors: fieldErrors(parsed.error) }
 
+  // Which of the six customer options this plan is ("A-jcl" … "C-other"), or none.
+  const [pkg, provider] = String(fd.get("option") ?? "").split("-")
+  const mapping: { gift_package: string | null; provider_group: string | null } =
+    isPackage(pkg) && isProvider(provider) ? { gift_package: pkg, provider_group: provider } : { gift_package: null, provider_group: null }
+
   // Durations: checked months (+ factor for payment_factor plans).
   const months = [...new Set(fd.getAll("months").map((m) => Number(m)))].filter((m) => Number.isInteger(m) && m >= 1 && m <= 120).sort((a, b) => a - b)
   if (months.length === 0) return { ok: false, message: "Pilih sekurang-kurangnya satu tempoh.", fieldErrors: { months: "Wajib." } }
@@ -75,7 +81,7 @@ export async function savePlan(_prev: ActionState, fd: FormData): Promise<Action
   }
 
   const { additional_fee, ...rest } = parsed.data
-  const row = { ...rest, annual_rate_percent: Number(rest.annual_rate_percent), additional_fee_sen: additional_fee ?? 0 }
+  const row = { ...rest, ...mapping, annual_rate_percent: Number(rest.annual_rate_percent), additional_fee_sen: additional_fee ?? 0 }
   const db = await createClient()
   let id = String(fd.get("id") ?? "")
   if (id && !z.uuid().safeParse(id).success) return { ok: false, message: "ID tidak sah." }
@@ -87,10 +93,10 @@ export async function savePlan(_prev: ActionState, fd: FormData): Promise<Action
   }
   if (id) {
     const { error } = await db.from("financing_plans").update(row).eq("id", id)
-    if (error) return { ok: false, message: dbErrorMessage(error) }
+    if (error) return planError(error)
   } else {
     const { data, error } = await db.from("financing_plans").insert(row).select("id").single()
-    if (error) return { ok: false, message: error.code === "23505" ? "Nama pelan sudah digunakan." : dbErrorMessage(error) }
+    if (error) return planError(error)
     id = data.id
   }
 
@@ -106,6 +112,41 @@ export async function savePlan(_prev: ActionState, fd: FormData): Promise<Action
   revalidatePath("/admin/pembiayaan")
   if (!fd.get("id")) redirect(`/admin/pembiayaan/${id}?created=1`)
   return { ok: true, message: "Pelan disimpan. Kalkulator semua motosikal dikemas kini dalam masa beberapa minit." }
+}
+
+function planError(error: { code?: string; message?: string }): ActionState {
+  if (error.code === "23505" && error.message?.includes("one_per_combo"))
+    return { ok: false, message: "Pilihan ini sudah digunakan oleh pelan lain. Setiap pilihan (cth Pelan A – JCL) hanya boleh ada satu pelan.", fieldErrors: { option: "Sudah digunakan." } }
+  if (error.code === "23505") return { ok: false, message: "Nama pelan sudah digunakan.", fieldErrors: { name: "Sudah digunakan." } }
+  return { ok: false, message: dbErrorMessage(error) }
+}
+
+const PriceRulesSchema = z.object({
+  plan_b_extra: rm("Tambahan Pelan B"),
+  plan_c_extra: rm("Tambahan Pelan C"),
+  other_extra: rm("Tambahan Lain-lain"),
+})
+
+/** OWNER. B = A + x, C = B + y, Lain-lain = JCL + z (all RM, confidential). */
+export async function savePriceRules(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const admin = await checkAdmin("owner")
+  if (typeof admin === "string") return { ok: false, message: admin }
+  const parsed = PriceRulesSchema.safeParse({
+    plan_b_extra: fd.get("plan_b_extra") || "0",
+    plan_c_extra: fd.get("plan_c_extra") || "0",
+    other_extra: fd.get("other_extra") || "0",
+  })
+  if (!parsed.success) return { ok: false, message: "Sila semak medan yang bertanda.", fieldErrors: fieldErrors(parsed.error) }
+  const db = await createClient()
+  const { error } = await db.from("financing_price_rules").update({
+    plan_b_extra_sen: parsed.data.plan_b_extra ?? 0,
+    plan_c_extra_sen: parsed.data.plan_c_extra ?? 0,
+    other_extra_sen: parsed.data.other_extra ?? 0,
+  }).eq("id", true)
+  if (error) return { ok: false, message: dbErrorMessage(error) }
+  revalidatePublic()
+  revalidatePath("/admin/pembiayaan")
+  return { ok: true, message: "Tambahan harga disimpan. Ansuran semua motosikal dikemas kini dalam masa beberapa minit." }
 }
 
 export async function deletePlan(id: string): Promise<ActionState> {

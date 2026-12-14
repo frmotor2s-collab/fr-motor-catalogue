@@ -3,6 +3,7 @@ import "server-only"
 import { cache } from "react"
 
 import { storagePublicUrl } from "@/lib/env"
+import { isPackage, PACKAGES, type PackageCode } from "@/lib/finance/plan-pricing"
 import { mapStock, type StockInfo } from "@/lib/stock"
 import { getStartingQuotes, type PlanQuotes, type StartingQuote } from "@/lib/server/quote"
 import { createPublicClient } from "@/lib/supabase/public"
@@ -224,4 +225,29 @@ export const getLivePromotions = cache(async (): Promise<PromotionWithMotorcycle
     }
   }
   return [...byId.values()]
+})
+
+export type GiftPackage = {
+  title: string
+  poster: string | null
+  items: { name: string; description: string; image: string | null }[]
+}
+export type GiftPackages = Record<PackageCode, GiftPackage>
+
+/** Free gifts of Pelan A/B/C (public; shared by the JCL and Lain-lain option of each package). */
+export const getGiftPackages = cache(async (): Promise<GiftPackages> => {
+  const db = createPublicClient()
+  const [{ data: packs, error }, { data: items, error: e2 }] = await Promise.all([
+    db.from("gift_packages").select("code, title, poster_path"),
+    db.from("gift_items").select("package_code, name, description, image_path, sort_order, created_at").order("sort_order").order("created_at"),
+  ])
+  if (error || e2) throw new Error(`gifts: ${(error ?? e2)!.message}`)
+  const out = Object.fromEntries(PACKAGES.map((p) => [p, { title: `Pelan ${p}`, poster: null, items: [] }])) as unknown as GiftPackages
+  for (const p of packs ?? []) {
+    if (isPackage(p.code)) out[p.code] = { ...out[p.code], title: p.title, poster: storagePublicUrl(p.poster_path) }
+  }
+  for (const i of items ?? []) {
+    if (isPackage(i.package_code)) out[i.package_code].items.push({ name: i.name, description: i.description, image: storagePublicUrl(i.image_path) })
+  }
+  return out
 })

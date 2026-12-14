@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { calculateQuote, type FinancingPlanConfig } from "@/lib/finance/engine"
 import { formatRM } from "@/lib/money"
 
-import { SECRET_PRICE_SEN, SECRET_RATE, service } from "../helpers/fixtures"
+import { SECRET_PRICE_SEN, SECRET_RATE, service, TEST_PRICE_RULES } from "../helpers/fixtures"
 import { BASE, chromium, findLeaks, noHorizontalOverflow, recordResponses } from "./helpers"
 
 let browser: Browser
@@ -26,10 +26,12 @@ const plan: FinancingPlanConfig = {
   method: "flat_rate", annualRatePercent: SECRET_RATE, additionalFeeSen: 0, roundingMode: "up", roundingIncrementSen: 1, isActive: true,
   durations: [12, 24, 36, 48, 60].map((months) => ({ months, paymentFactor: "0.03456789" })),
 }
-// "TEST Plan Jimat" (seeded in global-setup): 3%, 12/24/36 months only — cheaper than Plan A.
+// "TEST Plan Jimat" (seeded in global-setup) = Pelan A – Lain-lain: 3%, 12/24/36 months only,
+// on the selling price + the "Lain-lain" extra.
 const cheapPlan: FinancingPlanConfig = { ...plan, annualRatePercent: "3", durations: [12, 24, 36].map((months) => ({ months, paymentFactor: null })) }
 const expected = (depositSen: number, months: number, p: FinancingPlanConfig = plan) => {
-  const r = calculateQuote({ sellingPriceSen: SECRET_PRICE_SEN, depositSen, months, plan: p, deposit: { minSen: 50_000, maxSen: 500_000, stepSen: 10_000 } })
+  const extra = p === cheapPlan ? TEST_PRICE_RULES.other_extra_sen : 0
+  const r = calculateQuote({ sellingPriceSen: SECRET_PRICE_SEN + extra, depositSen, months, plan: p, deposit: { minSen: 50_000, maxSen: 500_000, stepSen: 10_000 } })
   if (!r.ok) throw new Error(r.error)
   return r.quote.monthlySen
 }
@@ -112,17 +114,23 @@ describe("public pages", () => {
 
     const out = page.getByTestId("monthly-instalment")
     const depositInput = page.getByLabel("Deposit (RM)")
-    const options = page.getByTestId("plan-option")
-    // 60 months: only Plan A offers it → no plan picker, Plan A's figure
+    const options = page.getByTestId("provider-option")
+    // the cheaper of the two at 24 months (checked, so the test does not depend on the rates)
+    expect(expected(50_000, 24, cheapPlan)).toBeLessThan(expected(50_000, 24))
+    // 60 months: only Pelan A – JCL offers it → one financing choice
     await expect.poll(() => out.innerText()).toContain(formatRM(expected(50_000, 60)))
-    expect(await options.count()).toBe(0)
-    // duration change: both plans compete, the cheapest is selected and marked
+    expect(await options.count()).toBe(1)
+    expect(await page.getByTestId("selected-plan").innerText()).toContain("Pelan A – JCL")
+    // duration change: both providers compete, the cheapest is selected and marked
     await page.getByText("24 bulan", { exact: true }).click()
     await expect.poll(() => out.innerText()).toContain(formatRM(expected(50_000, 24, cheapPlan)))
     await expect.poll(() => options.count()).toBe(2)
-    expect(await options.first().innerText()).toMatch(/TEST Plan Jimat[\s\S]*Paling jimat/)
-    expect(await page.getByTestId("selected-plan").innerText()).toContain("TEST Plan Jimat")
-    expect(await options.nth(1).innerText()).toContain(formatRM(expected(50_000, 24)))
+    const other = options.filter({ hasText: "Lain-lain" })
+    expect(await other.innerText()).toMatch(/AEON · Parkson · Chailease[\s\S]*Paling jimat/)
+    expect(await page.getByTestId("selected-plan").innerText()).toContain("Pelan A – Lain-lain")
+    expect(await options.filter({ hasText: "JCL" }).innerText()).toContain(formatRM(expected(50_000, 24)))
+    // internal plan names are never shown
+    expect(await page.getByTestId("calculator").innerText()).not.toContain("TEST Plan")
     // deposit typed
     await depositInput.fill("2000")
     await depositInput.press("Enter")
@@ -131,7 +139,7 @@ describe("public pages", () => {
     await page.getByLabel("Pelaras deposit").fill("3000")
     await expect.poll(() => out.innerText()).toContain(formatRM(expected(300_000, 24, cheapPlan)))
     // the customer picks the other plan; the choice survives later changes
-    await options.filter({ hasText: "TEST Plan A" }).click()
+    await options.filter({ hasText: "JCL" }).click()
     await expect.poll(() => out.innerText()).toContain(formatRM(expected(300_000, 24)))
     await page.getByText("36 bulan", { exact: true }).click()
     await expect.poll(() => out.innerText()).toContain(formatRM(expected(300_000, 36)))
@@ -155,7 +163,8 @@ describe("public pages", () => {
     expect(msg).toContain("24")
     expect(msg).toContain(formatRM(expected(100_000, 24)))
     expect(findLeaks(msg)).toEqual([])
-    expect(msg).not.toContain("TEST Plan") // no plan name in the WhatsApp message
+    expect(msg).not.toContain("TEST Plan") // internal plan names never sent
+    expect(msg).toContain("Pelan A – JCL") // the customer's chosen option is
 
     await page.reload()
     await rec.settle()
@@ -190,15 +199,15 @@ describe("quote API", () => {
     expect(r.headers.get("cache-control")).toContain("no-store")
     const j = await r.json()
     expect(Object.keys(j).sort()).toEqual(["defaultPlanId", "depositSen", "months", "ok", "plans"])
-    expect(j.plans.map((p: { name: string }) => p.name)).toEqual(["TEST Plan Jimat", "TEST Plan A"])
-    for (const p of j.plans) expect(Object.keys(p).sort()).toEqual(["cheapest", "featured", "monthlySen", "name", "planId"])
+    expect(j.plans.map((p: { name: string }) => p.name)).toEqual(["Pelan A – Lain-lain", "Pelan A – JCL"])
+    for (const p of j.plans) expect(Object.keys(p).sort()).toEqual(["cheapest", "featured", "monthlySen", "name", "pkg", "planId", "provider"])
     expect(j.plans[0]).toMatchObject({ monthlySen: expected(100_000, 36, cheapPlan), cheapest: true, featured: false })
     expect(j.plans[1]).toMatchObject({ monthlySen: expected(100_000, 36), cheapest: false })
     expect(j.defaultPlanId).toBe(j.plans[0].planId)
     // 60 months: only Plan A offers it
     const only = await (await post({ motorcycleId: activeId, depositSen: 100_000, months: 60 })).json()
     expect(only.plans).toHaveLength(1)
-    expect(only.plans[0]).toMatchObject({ name: "TEST Plan A", monthlySen: expected(100_000, 60), cheapest: true })
+    expect(only.plans[0]).toMatchObject({ name: "Pelan A – JCL", monthlySen: expected(100_000, 60), cheapest: true })
   })
   it("rejects invalid input", async () => {
     const cases: [unknown, number][] = [

@@ -124,8 +124,8 @@ describe("owner", () => {
       .poll(() =>
         page
           .locator("table")
-          .filter({ hasText: "TEST Plan Jimat" })
-          .filter({ hasText: "TEST Plan A" })
+          .filter({ hasText: "Pelan A – Lain-lain" })
+          .filter({ hasText: "Pelan A – JCL" })
           .count(),
       )
       .toBe(1);
@@ -215,7 +215,7 @@ describe("owner", () => {
     const pub = async () => (await fetch(`${BASE}/motor/test-gamma-200`)).text();
     await expect.poll(pub, { timeout: 15_000 }).toContain("READY STOCK");
     expect(await pub()).toContain("RM13,300.00");
-    expect(await pub()).toContain("Kalkulator Ansuran");
+    expect(await pub()).toContain("Pakej &amp; Ansuran");
     expect(await (await fetch(`${BASE}/katalog?q=gamma`)).text()).toContain("Gamma 200");
 
     // PRE-ORDER with waiting time + note → shown publicly
@@ -484,7 +484,8 @@ describe("owner", () => {
 
   it("creates a financing plan", async () => {
     await page.goto("/admin/pembiayaan/baru");
-    await page.getByLabel("Nama pelan *").fill("TEST Plan B");
+    await page.getByLabel("Pilihan pelanggan *").selectOption({ label: "Pelan B – JCL" });
+    await page.getByLabel("Nama pelan (dalaman) *").fill("TEST Plan B");
     await page.getByLabel("Kadar faedah/keuntungan tahunan (%) *").fill("5.5");
     for (const m of [12, 24, 36]) {
       const box = page.locator(`input[name=months][value="${m}"]`);
@@ -518,14 +519,13 @@ describe("owner", () => {
         body: JSON.stringify({ motorcycleId: motoId, depositSen: 100_000, months: 24 }),
       })
     ).json();
-    expect(q.plans.map((p: { name: string }) => p.name)).toEqual([
-      "TEST Plan B",
-      "TEST Plan Jimat",
-      "TEST Plan A",
-    ]);
+    type QP = { name: string; pkg: string; provider: string; monthlySen: number; cheapest: boolean };
+    // customers see the standard option names, never the internal plan names
+    expect(q.plans.map((p: QP) => p.name).sort()).toEqual(["Pelan A – JCL", "Pelan A – Lain-lain", "Pelan B – JCL"]);
     expect(q.defaultPlanId).toBe(plan.id);
-    expect(q.plans[0]).toMatchObject({ featured: true, cheapest: false });
-    expect(q.plans[1]).toMatchObject({ featured: false, cheapest: true });
+    expect(q.plans[0]).toMatchObject({ name: "Pelan B – JCL", pkg: "B", provider: "jcl", featured: true });
+    const lowest = Math.min(...q.plans.map((p: QP) => p.monthlySen));
+    for (const p of q.plans as QP[]) expect(p.cheapest).toBe(p.monthlySen === lowest);
 
     // Only one plan can be featured: featuring Plan A un-features Plan B.
     const planA = (

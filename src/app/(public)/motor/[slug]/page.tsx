@@ -9,7 +9,7 @@ import { CashPriceBlock } from "@/components/public/cash-price"
 import { LoanCalculator } from "@/components/public/loan-calculator"
 import { promotionValidity } from "@/components/public/promotion-card"
 import { WhatsAppLink } from "@/components/public/whatsapp-link"
-import { getCatalogue, getMotorcycleBySlug, getSettings } from "@/lib/data/public"
+import { getCatalogue, getGiftPackages, getMotorcycleBySlug, getSettings } from "@/lib/data/public"
 import { getSiteUrl } from "@/lib/env"
 import { buildWhatsAppUrl, fillTemplate, isWhatsAppConfigured } from "@/lib/whatsapp"
 
@@ -38,7 +38,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 export default async function MotorcyclePage({ params }: Params) {
   const { slug } = await params
-  const [m, { whatsapp }, all] = await Promise.all([getMotorcycleBySlug(slug), getSettings(), getCatalogue()])
+  const [m, { whatsapp }, all, gifts] = await Promise.all([getMotorcycleBySlug(slug), getSettings(), getCatalogue(), getGiftPackages()])
   if (!m) notFound()
   // catalogue order for model-to-model swiping (public fields only)
   const order: NavItem[] = all.map((x) => ({ slug: x.slug, brand: x.brand, model: x.model, category: x.category, promotions: x.promotions.map(() => 1) }))
@@ -106,6 +106,7 @@ export default async function MotorcyclePage({ params }: Params) {
                 whatsapp={waOk ? whatsapp : null}
                 messageTemplate={template}
                 ctaLabel={whatsapp.enquiry_cta_label}
+                gifts={gifts}
               />
             ) : (
               <div className="rounded-2xl border border-zinc-200 p-5">
