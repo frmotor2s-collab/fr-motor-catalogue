@@ -1,7 +1,7 @@
 # Test Report — FR MOTOR
 
-**Date:** 2026-12-13
-**Branch:** `claude/customer-reminders`
+**Date:** 2026-12-14
+**Branch:** `claude/single-expiry-date`
 **Environment:** local Supabase stack (Docker) + `next build && next start` + headless Chromium
 
 ## Summary
@@ -12,7 +12,7 @@
 | `npm run typecheck` | ✅ |
 | `npm run build` | ✅ all routes compile; public pages use ISR (5 min) |
 | `npm audit` | ✅ 0 vulnerabilities |
-| Unit tests (`npm test`) | ✅ 80 / 80 |
+| Unit tests (`npm test`) | ✅ 82 / 82 |
 | Database integration (`npm run test:db`) | ✅ 45 / 45 |
 | Browser e2e (`npm run test:e2e`) | ✅ 45 / 45 |
 
@@ -89,6 +89,7 @@
 | Due list (14 days), dashboard card, sidebar badge | e2e `customers.e2e.ts` |
 | WhatsApp link: correct number, name, plate, date; no address, no IC, no price | e2e |
 | IC/passport: normalised, DB check, masked in list, searchable | unit + integration + e2e |
+| One expiry date for insurance & road tax (saved to both, shown as one line) | unit + e2e |
 | No consent → no WhatsApp button, phone link only | e2e |
 | Mark sent / renew +1 year; reminder window and template set by Owner | e2e |
 | Customer pages need sign-in; no customer data on public pages; phone width 375px | e2e |

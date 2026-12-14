@@ -17,20 +17,21 @@ export type CustomerValues = {
   ic_no: string
   plate_no: string
   address: string
-  insurance_expiry: string
-  roadtax_expiry: string
+  expiry_date: string
+  /** Set when an older record has two different dates (saving merges them). */
+  expiry_note?: string
   whatsapp_consent: boolean
   notes: string
 }
 
 export const EMPTY_CUSTOMER: CustomerValues = {
-  customer_name: "", phone: "", ic_no: "", plate_no: "", address: "", insurance_expiry: "", roadtax_expiry: "", whatsapp_consent: false, notes: "",
+  customer_name: "", phone: "", ic_no: "", plate_no: "", address: "", expiry_date: "", whatsapp_consent: false, notes: "",
 }
 
 /** Controlled fields, so nothing typed is lost when the server rejects the form. */
 export function CustomerForm({ initial }: { initial: CustomerValues }) {
   const [state, action] = useActionState(saveCustomer, initialActionState)
-  const [v, setV] = useState({ ...initial, phone: initial.phone ? formatPhoneMY(initial.phone) : "", ic_no: initial.ic_no ? formatIC(initial.ic_no) : "" })
+  const [v, setV] = useState({ ...initial, expiry_note: undefined, phone: initial.phone ? formatPhoneMY(initial.phone) : "", ic_no: initial.ic_no ? formatIC(initial.ic_no) : "" })
   const [saved, setSaved] = useState(v)
   const dirty = JSON.stringify(v) !== JSON.stringify(saved)
   const current = useRef(v)
@@ -60,9 +61,9 @@ export function CustomerForm({ initial }: { initial: CustomerValues }) {
           hint="Pilihan. Contoh: 900101-14-1234. Tidak dimasukkan dalam mesej WhatsApp." />
       </div>
       <TextAreaField label="Alamat" name="address" value={v.address} onChange={set("address")} error={e.address} rows={3} maxLength={500} />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <TextField label="Tarikh tamat insurans" name="insurance_expiry" type="date" value={v.insurance_expiry} onChange={set("insurance_expiry")} error={e.insurance_expiry} />
-        <TextField label="Tarikh tamat roadtax" name="roadtax_expiry" type="date" value={v.roadtax_expiry} onChange={set("roadtax_expiry")} error={e.roadtax_expiry} />
+      <div className="sm:max-w-sm">
+        <TextField label="Tarikh tamat insurans & roadtax" name="expiry_date" type="date" value={v.expiry_date} onChange={set("expiry_date")} error={e.expiry_date}
+          hint={initial.expiry_note ?? "Satu tarikh untuk kedua-duanya. Peringatan dihantar sebelum tarikh ini."} />
       </div>
       <label className="flex min-h-11 items-start gap-3 rounded-xl border border-zinc-200 px-3 py-2.5">
         <input type="checkbox" name="whatsapp_consent" value="1" checked={v.whatsapp_consent} onChange={set("whatsapp_consent")} className="mt-0.5 size-5 accent-zinc-900" />

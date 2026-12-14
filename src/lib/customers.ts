@@ -67,6 +67,23 @@ export function daysBetween(fromIso: string, toIso: string): number {
 export type ReminderKind = "insurance" | "roadtax"
 export const KIND_LABEL: Record<ReminderKind, string> = { insurance: "Insurans", roadtax: "Roadtax" }
 
+/** One date for both: insurance and road tax are renewed together. Earliest of the two stored dates. */
+export function vehicleExpiry(v: { insurance_expiry: string | null; roadtax_expiry: string | null }): string | null {
+  const ds = [v.insurance_expiry, v.roadtax_expiry].filter((d): d is string => !!d).sort()
+  return ds[0] ?? null
+}
+
+/** Due items for display: items sharing an expiry date become one line ("Insurans & roadtax"). */
+export function groupItems(items: DueItem[]): { label: string; expiry: string; daysLeft: number }[] {
+  const by = new Map<string, DueItem[]>()
+  for (const i of items) by.set(i.expiry, [...(by.get(i.expiry) ?? []), i])
+  return [...by.values()].map((g) => ({
+    label: g.length > 1 ? "Insurans & roadtax" : KIND_LABEL[g[0].kind],
+    expiry: g[0].expiry,
+    daysLeft: g[0].daysLeft,
+  }))
+}
+
 export type VehicleDates = {
   insurance_expiry: string | null
   roadtax_expiry: string | null

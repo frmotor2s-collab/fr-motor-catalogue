@@ -4,7 +4,7 @@ import { Check, Phone, RotateCcw, Undo2 } from "lucide-react"
 import { Badge, Button, Card, EmptyState, PageTitle } from "@/components/admin/ui"
 import { WhatsAppIcon } from "@/components/public/whatsapp-icon"
 import { requireAdmin } from "@/lib/auth"
-import { daysLeftText, formatPhoneMY, KIND_LABEL, reminderMessage, type DueItem } from "@/lib/customers"
+import { daysLeftText, formatPhoneMY, groupItems, reminderMessage } from "@/lib/customers"
 import { loadDue, reminderSettings, type DueVehicle } from "@/lib/server/reminders"
 import { createClient } from "@/lib/supabase/server"
 import { formatDateMY } from "@/lib/utils"
@@ -14,11 +14,11 @@ import { markReminded, renewOneYear, unmarkReminded } from "../pelanggan/actions
 
 export const metadata = { title: "Peringatan" }
 
-function ItemBadge({ i }: { i: DueItem }) {
+function ItemBadge({ i }: { i: ReturnType<typeof groupItems>[number] }) {
   const tone = i.daysLeft < 0 ? "red" : i.daysLeft <= 7 ? "amber" : "blue"
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5 text-sm">
-      <span className="font-semibold">{KIND_LABEL[i.kind]}:</span> {formatDateMY(i.expiry)} <Badge tone={tone}>{daysLeftText(i.daysLeft)}</Badge>
+      <span className="font-semibold">{i.label}:</span> {formatDateMY(i.expiry)} <Badge tone={tone}>{daysLeftText(i.daysLeft)}</Badge>
     </span>
   )
 }
@@ -31,7 +31,7 @@ function Row({ v, template, done }: { v: DueVehicle; template: string; done?: bo
       <div className="min-w-0">
         <p className="font-bold"><Link href={`/admin/pelanggan/${v.id}`} className="hover:underline">{v.plate_no}</Link> · {v.customer_name}</p>
         <p className="text-xs text-zinc-500">{formatPhoneMY(v.phone)}{!v.whatsapp_consent && " · tiada persetujuan WhatsApp"}</p>
-        <div className="mt-1.5 flex flex-col gap-1">{items.map((i) => <ItemBadge key={i.kind} i={i} />)}</div>
+        <div className="mt-1.5 flex flex-col gap-1">{groupItems(items).map((i) => <ItemBadge key={i.expiry} i={i} />)}</div>
         {done && v.last_reminded_at && <p className="mt-1 text-xs text-green-700">Diingatkan {formatDateMY(v.last_reminded_at.slice(0, 10))}</p>}
       </div>
       <div className="flex shrink-0 flex-wrap gap-2">
