@@ -24,6 +24,8 @@ export const PASSWORD = "TestPassw0rd!x"
 // Deliberately unusual values so a leak scan cannot produce false positives.
 export const SECRET_PRICE_SEN = 1_234_567 // RM12,345.67
 export const SECRET_RATE = "7.1234"
+/** Price extras used by the tests (same as the Owner's real rule: B +280, C +180 over B, Other +430). */
+export const TEST_PRICE_RULES = { plan_b_extra_sen: 28_000, plan_c_extra_sen: 18_000, other_extra_sen: 43_000 }
 
 export async function signedIn(email: string): Promise<Db> {
   const c = createClient<Database>(URL, ANON_KEY, opts)
@@ -64,6 +66,7 @@ export async function cleanup() {
   await service.from("promotions").delete().like("title", "TEST %")
   await service.from("financing_plans").delete().like("name", "TEST %")
   await service.from("customer_vehicles").delete().like("customer_name", "TEST %")
+  await service.from("gift_items").delete().like("name", "TEST %")
   await service.from("enquiry_events").delete().is("motorcycle_id", null).eq("source", "other")
   await service.from("rate_limits").delete().neq("key", "")
   const { data } = await service.auth.admin.listUsers({ perPage: 1000 })
@@ -82,6 +85,7 @@ export async function cleanup() {
 export async function seedCatalogue() {
   const { data: plan, error: pe } = await service.from("financing_plans").insert({
     name: "TEST Plan A", method: "flat_rate", annual_rate_percent: Number(SECRET_RATE), rounding_mode: "up", rounding_increment_sen: 1,
+    provider_group: "jcl", gift_package: "A",
   }).select("id").single()
   if (pe) throw pe
   await service.from("financing_durations").insert([12, 24, 36, 48, 60].map((months) => ({ plan_id: plan.id, months, payment_factor: 0.03456789 })))

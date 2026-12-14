@@ -2,6 +2,7 @@ import "server-only"
 
 import { quoteAllPlans, unionMonths, type ActivePlan, type PlanQuotes } from "@/lib/finance/compare-plans"
 import type { FinancingPlanConfig, QuoteResult } from "@/lib/finance/engine"
+import { isPackage, isProvider, optionLabel, planExtraSen, type PriceRules } from "@/lib/finance/plan-pricing"
 import { createServiceClient } from "@/lib/supabase/service"
 
 /**
@@ -21,6 +22,8 @@ type PlanRow = {
   rounding_mode: "nearest" | "up" | "down"
   rounding_increment_sen: number
   is_active: boolean
+  provider_group: string | null
+  gift_package: string | null
   financing_durations: { months: number; payment_factor: number | null }[]
 }
 
@@ -38,14 +41,41 @@ function toPlanConfig(plan: PlanRow): FinancingPlanConfig {
 }
 
 const PLAN_SELECT =
-  "id, name, is_featured, method, annual_rate_percent, additional_fee_sen, rounding_mode, rounding_increment_sen, is_active, financing_durations(months, payment_factor)"
+  "id, name, is_featured, method, annual_rate_percent, additional_fee_sen, rounding_mode, rounding_increment_sen, is_active, provider_group, gift_package, financing_durations(months, payment_factor)"
 
-/** Every ACTIVE plan that offers at least one duration. Server-only (rates stay here). */
+export async function loadPriceRules(db: ReturnType<typeof createServiceClient>): Promise<PriceRules> {
+  const { data } = await db.from("financing_price_rules").select("plan_b_extra_sen, plan_c_extra_sen, other_extra_sen").maybeSingle()
+  return {
+    planBExtraSen: data?.plan_b_extra_sen ?? 0,
+    planCExtraSen: data?.plan_c_extra_sen ?? 0,
+    otherExtraSen: data?.other_extra_sen ?? 0,
+  }
+}
+
+/**
+ * Every ACTIVE plan that is matched to a gift package and provider and offers
+ * at least one duration. Server-only (rates and price extras stay here).
+ */
 async function loadActivePlans(db: ReturnType<typeof createServiceClient>): Promise<ActivePlan[]> {
-  const { data } = await db.from("financing_plans").select(PLAN_SELECT).eq("is_active", true).order("name")
-  return ((data ?? []) as unknown as PlanRow[])
-    .filter((p) => p.financing_durations.length > 0)
-    .map((p) => ({ id: p.id, name: p.name, featured: p.is_featured, config: toPlanConfig(p) }))
+  const [{ data }, rules] = await Promise.all([
+    db.from("financing_plans").select(PLAN_SELECT).eq("is_active", true).order("name"),
+    loadPriceRules(db),
+  ])
+  const out: ActivePlan[] = []
+  for (const p of (data ?? []) as unknown as PlanRow[]) {
+    if (p.financing_durations.length === 0 || !isPackage(p.gift_package) || !isProvider(p.provider_group)) continue
+    out.push({
+      id: p.id,
+      // customers always see the standard name, whatever the internal plan name is
+      name: optionLabel(p.gift_package, p.provider_group),
+      featured: p.is_featured,
+      config: toPlanConfig(p),
+      pkg: p.gift_package,
+      provider: p.provider_group,
+      extraSen: planExtraSen(rules, p.gift_package, p.provider_group),
+    })
+  }
+  return out
 }
 
 export type { PlanOption, PlanQuotes } from "@/lib/finance/compare-plans"

@@ -7,15 +7,18 @@ import { FormMessage, SubmitButton } from "@/components/admin/form-status"
 import { Button, CheckboxField, inputClass, SelectField, TextAreaField, TextField } from "@/components/admin/ui"
 import { initialActionState } from "@/lib/action-state"
 import { calculateQuote, QUOTE_ERROR_MESSAGES, type FinancingMethod, type RoundingMode } from "@/lib/finance/engine"
+import { optionLabel, PACKAGES, PROVIDERS } from "@/lib/finance/plan-pricing"
 import { formatRM, parseRMToSen } from "@/lib/money"
 
 import { deletePlan, savePlan } from "./actions"
 
-const COMMON = [12, 24, 36, 48, 60]
+const COMMON = [12, 24, 36, 48, 60, 72, 84]
 
 export type PlanValues = {
   id?: string; name: string; provider_name: string; method: FinancingMethod; annual_rate_percent: string
   additional_fee_sen: number; rounding_mode: RoundingMode; rounding_increment_sen: number; is_active: boolean; is_featured: boolean; notes: string
+  /** "A-jcl" … "C-other", or "" = not shown to customers */
+  option: string
   durations: { months: number; payment_factor: string | null }[]
 }
 
@@ -62,7 +65,12 @@ export function PlanForm({ values }: { values: PlanValues }) {
       {values.id && <input type="hidden" name="id" value={values.id} />}
       <FormMessage state={state} />
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextField label="Nama pelan *" name="name" defaultValue={values.name} error={e.name} required maxLength={80} hint="DIPAPARKAN kepada pelanggan dalam kalkulator. Jangan letak kadar atau maklumat sulit. Contoh: Pelan Koperasi" />
+        <SelectField label="Pilihan pelanggan *" name="option" defaultValue={values.option} error={e.option}
+          hint="Pelanggan nampak nama ini dan hadiah pakej tersebut. Tanpa pilihan, pelan TIDAK dipaparkan kepada pelanggan.">
+          <option value="">— Tiada (tidak dipaparkan) —</option>
+          {PACKAGES.flatMap((pkg) => PROVIDERS.map((prov) => <option key={`${pkg}-${prov}`} value={`${pkg}-${prov}`}>{optionLabel(pkg, prov)}</option>))}
+        </SelectField>
+        <TextField label="Nama pelan (dalaman) *" name="name" defaultValue={values.name} error={e.name} required maxLength={80} hint="Untuk rujukan anda, cth Plan A – JCL." />
         <TextField label="Penyedia pembiayaan (dalaman)" name="provider_name" defaultValue={values.provider_name} maxLength={120} hint="Tidak dipaparkan kepada pelanggan." />
         <SelectField label="Kaedah pengiraan" name="method" value={method} onChange={(ev) => setMethod(ev.target.value as FinancingMethod)}>
           <option value="flat_rate">Kadar rata (flat rate)</option>
@@ -114,15 +122,15 @@ export function PlanForm({ values }: { values: PlanValues }) {
         </div>
       )}
 
-      <CheckboxField label="Aktif" name="is_active" defaultChecked={values.is_active} hint="Pelan aktif ditawarkan untuk SEMUA motosikal yang mempunyai harga jualan. Pelanggan boleh bandingkan dan pilih." />
+      <CheckboxField label="Aktif" name="is_active" defaultChecked={values.is_active} hint="Pelan aktif (dengan pilihan pelanggan) ditawarkan untuk SEMUA motosikal yang mempunyai harga jualan." />
       <CheckboxField label="Disyorkan (bump)" name="is_featured" defaultChecked={values.is_featured}
-        hint="Pelan ini dipilih dahulu dalam kalkulator dan ditanda 'Disyorkan'. Hanya satu pelan boleh disyorkan; jika tiada, pelan paling jimat dipilih." />
+        hint="Pakej dan pembiayaan pelan ini dipilih dahulu dalam kalkulator. Hanya satu pelan boleh disyorkan; jika tiada, Pelan A dengan ansuran paling jimat dipilih." />
       <TextAreaField label="Nota dalaman" name="notes" defaultValue={values.notes} rows={2} maxLength={2000} />
 
       <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4">
         <p className="text-sm font-semibold">Pratonton pengiraan (enjin yang sama seperti kalkulator awam)</p>
         <div className="mt-2 grid gap-3 sm:grid-cols-2">
-          <input value={samplePrice} onChange={(ev) => setSamplePrice(ev.target.value)} placeholder="Harga contoh (RM)" aria-label="Harga contoh" inputMode="decimal" className={inputClass} />
+          <input value={samplePrice} onChange={(ev) => setSamplePrice(ev.target.value)} placeholder="Harga pembiayaan contoh (RM)" aria-label="Harga pembiayaan contoh" inputMode="decimal" className={inputClass} />
           <input value={sampleDeposit} onChange={(ev) => setSampleDeposit(ev.target.value)} placeholder="Deposit contoh (RM)" aria-label="Deposit contoh" inputMode="decimal" className={inputClass} />
         </div>
         {preview === "invalid" && <p className="mt-2 text-sm text-red-600">Kadar atau faktor tidak sah.</p>}

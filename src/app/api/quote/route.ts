@@ -61,7 +61,7 @@ export async function POST(request: Request) {
       months: result.months,
       depositSen: result.depositSen,
       defaultPlanId: result.defaultPlanId,
-      plans: result.plans.map((p) => ({ planId: p.planId, name: p.name, monthlySen: p.monthlySen, featured: p.featured, cheapest: p.cheapest })),
+      plans: result.plans.map((p) => ({ planId: p.planId, name: p.name, pkg: p.pkg, provider: p.provider, monthlySen: p.monthlySen, featured: p.featured, cheapest: p.cheapest })),
     },
     { headers: noStore }
   )

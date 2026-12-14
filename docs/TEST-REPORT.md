@@ -1,7 +1,7 @@
 # Test Report — FR MOTOR
 
 **Date:** 2026-12-14
-**Branch:** `claude/single-expiry-date`
+**Branch:** `claude/plans-gifts`
 **Environment:** local Supabase stack (Docker) + `next build && next start` + headless Chromium
 
 ## Summary
@@ -12,9 +12,9 @@
 | `npm run typecheck` | ✅ |
 | `npm run build` | ✅ all routes compile; public pages use ISR (5 min) |
 | `npm audit` | ✅ 0 vulnerabilities |
-| Unit tests (`npm test`) | ✅ 82 / 82 |
-| Database integration (`npm run test:db`) | ✅ 45 / 45 |
-| Browser e2e (`npm run test:e2e`) | ✅ 45 / 45 |
+| Unit tests (`npm test`) | ✅ 85 / 85 |
+| Database integration (`npm run test:db`) | ✅ 50 / 50 |
+| Browser e2e (`npm run test:e2e`) | ✅ 58 / 58 |
 
 **Failed tests: none.**
 
@@ -94,6 +94,19 @@
 | Mark sent / renew +1 year; reminder window and template set by Owner | e2e |
 | Customer pages need sign-in; no customer data on public pages; phone width 375px | e2e |
 
+### Financing plans & free gifts (migration 11)
+| Requirement | Test |
+|---|---|
+| All 6 options (A/B/C × JCL/Lain-lain): correct gifts in order, instalment matches price + extra, WhatsApp names the option, no price or rate leaked | e2e `plans-gifts.e2e.ts` (6 tests) |
+| Price rule: B = A + RM280, C = B + RM180, Lain-lain = JCL + RM430; changes by Owner apply to the calculator | unit `compare-plans` + e2e |
+| Gifts shared per plan, not duplicated; editing Plan B gifts changes B only | e2e |
+| Staff add / reorder gifts; Staff blocked from financing and price rules | e2e + integration `plans-gifts.test.ts` |
+| Public can read gifts but not write; image/poster paths checked in DB; price rules Owner-only and not public | integration |
+| One plan per option (unique), half mapping rejected; Staff cannot change mapping | integration |
+| Poster lightbox opens/closes (Escape), image loads only when opened | e2e |
+| Phone 360/390/768: no horizontal scroll, tap targets ≥ 44px | e2e |
+| Existing catalogue, calculator, admin, customers and swipe tests still pass | full e2e run |
+
 ### Responsive
 No horizontal scroll, and no interactive element under 24px (WCAG 2.5.8), on home, catalogue,
 promotions, contact, detail and admin login at **360, 390, 768 and 1280 px**.
@@ -125,6 +138,7 @@ not available to this development environment. Follow [DEPLOYMENT.md](DEPLOYMENT
 1. Create the Supabase production project (Singapore), run `supabase db push`, and disable public sign-ups.
 2. Import the repository into Vercel and set the 5 environment variables.
 3. Run `npm run create-admin` against production.
-4. Enter the real data: site settings, WhatsApp number, financing plans with real rates,
+4. Enter the real data: site settings, WhatsApp number, financing plans with real rates
+   (map each to one of the 6 options; check and activate the auto-created B/C plans), free gifts,
    motorcycles with prices and your own or licensed images.
 5. Work through the go-live checklist in DEPLOYMENT.md, including a manual check on a real phone.

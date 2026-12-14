@@ -11,7 +11,7 @@ export const metadata = { title: "Pelan pembiayaan" }
 
 const EMPTY: PlanValues = {
   name: "", provider_name: "", method: "flat_rate", annual_rate_percent: "", additional_fee_sen: 0,
-  rounding_mode: "up", rounding_increment_sen: 1, is_active: true, is_featured: false, notes: "",
+  rounding_mode: "up", rounding_increment_sen: 1, is_active: true, is_featured: false, notes: "", option: "",
   durations: [12, 24, 36, 48, 60].map((months) => ({ months, payment_factor: null })),
 }
 
@@ -31,6 +31,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
       id: p.id, name: p.name, provider_name: p.provider_name, method: p.method, annual_rate_percent: String(p.annual_rate_percent),
       additional_fee_sen: p.additional_fee_sen, rounding_mode: p.rounding_mode, rounding_increment_sen: p.rounding_increment_sen,
       is_active: p.is_active, is_featured: p.is_featured, notes: p.notes,
+      option: p.gift_package && p.provider_group ? `${p.gift_package}-${p.provider_group}` : "",
       durations: [...p.financing_durations].sort((a, b) => a.months - b.months).map((d) => ({ months: d.months, payment_factor: d.payment_factor === null ? null : String(d.payment_factor) })),
     }
   }

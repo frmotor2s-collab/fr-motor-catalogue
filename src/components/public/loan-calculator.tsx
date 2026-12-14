@@ -1,12 +1,15 @@
 "use client"
 
-import { BadgeCheck, Calculator, Loader2, Star } from "lucide-react"
+import { BadgeCheck, Calculator, Gift, Loader2, Star } from "lucide-react"
 import { useCallback, useEffect, useId, useRef, useState } from "react"
 
-import type { PlanQuotes } from "@/lib/finance/compare-plans"
+import type { PlanOption, PlanQuotes } from "@/lib/finance/compare-plans"
+import { optionLabel, PACKAGES, PROVIDER_LABEL, PROVIDER_NOTE, PROVIDERS, type PackageCode, type ProviderGroup } from "@/lib/finance/plan-pricing"
+import type { GiftPackages } from "@/lib/data/public"
 import { formatRM, formatRMShort, parseRMToSen } from "@/lib/money"
 import { buildWhatsAppUrl, fillTemplate, type WhatsAppConfig } from "@/lib/whatsapp"
 
+import { PosterButton } from "./poster-viewer"
 import { WhatsAppLink } from "./whatsapp-link"
 
 type Props = {
@@ -18,6 +21,7 @@ type Props = {
   whatsapp: WhatsAppConfig | null
   messageTemplate: string
   ctaLabel: string
+  gifts: GiftPackages
 }
 
 export const DISCLAIMER =
@@ -33,8 +37,9 @@ function snap(sen: number, d: Props["deposit"]): number {
 /**
  * Customer calculator. The browser never knows the price or rate: each change
  * asks the server (POST /api/quote) for the monthly instalment of every active
- * plan. The cheapest plan (or the Owner's "Disyorkan" plan) is selected by
- * default; the customer may pick another.
+ * option. The customer picks a gift package (Pelan A/B/C: decides the free
+ * gifts) and a provider (JCL / Lain-lain: decides the instalment). Default:
+ * the Owner's "Disyorkan" option, else the cheapest.
  */
 export function LoanCalculator(props: Props) {
   const { motorcycleId, motorcycleName, deposit, durations, initial } = props
@@ -43,8 +48,9 @@ export function LoanCalculator(props: Props) {
   const [depositText, setDepositText] = useState(String(initial.depositSen / 100))
   const [months, setMonths] = useState(initial.months)
   const [quotes, setQuotes] = useState<PlanQuotes | null>(initial)
-  // The customer's own choice; null = automatic (featured, else cheapest).
-  const [chosenPlanId, setChosenPlanId] = useState<string | null>(null)
+  // The customer's own choices; null = automatic (featured, else cheapest).
+  const [chosenPkg, setChosenPkg] = useState<PackageCode | null>(null)
+  const [chosenProvider, setChosenProvider] = useState<ProviderGroup | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const abortRef = useRef<AbortController | null>(null)
@@ -98,28 +104,127 @@ export function LoanCalculator(props: Props) {
   }
 
   const plans = quotes?.plans ?? []
-  const selected = plans.find((p) => p.planId === chosenPlanId) ?? plans.find((p) => p.planId === quotes?.defaultPlanId) ?? null
+  const auto = plans.find((p) => p.planId === quotes?.defaultPlanId) ?? null
+  const offered = PACKAGES.filter((k) => plans.some((p) => p.pkg === k))
+  const pkg: PackageCode | null = chosenPkg && offered.includes(chosenPkg) ? chosenPkg : auto?.pkg ?? offered[0] ?? null
+  const options: PlanOption[] = PROVIDERS.flatMap((prov) => plans.filter((p) => p.pkg === pkg && p.provider === prov))
+  const cheapestInPkg = options.length ? Math.min(...options.map((o) => o.monthlySen)) : null
+  const selected =
+    options.find((o) => o.provider === chosenProvider) ??
+    options.find((o) => o.planId === auto?.planId) ??
+    options.find((o) => o.monthlySen === cheapestInPkg) ??
+    null
   const monthlySen = selected?.monthlySen ?? null
-  const choiceUnavailable = chosenPlanId !== null && !loading && quotes !== null && !plans.some((p) => p.planId === chosenPlanId)
+  const choiceUnavailable = !loading && quotes !== null &&
+    ((chosenPkg !== null && !offered.includes(chosenPkg)) || (chosenProvider !== null && selected !== null && selected.provider !== chosenProvider))
+  const gifts = pkg ? props.gifts[pkg] : null
+  const label = selected ? optionLabel(selected.pkg, selected.provider) : undefined
 
-  const message = fillTemplate(props.messageTemplate, {
+  // The plan is always named in the WhatsApp message, even with an older template.
+  const template = props.messageTemplate.includes("{pelan}") ? props.messageTemplate : `${props.messageTemplate}\nPelan: {pelan}`
+  const message = fillTemplate(template, {
     motor: motorcycleName,
     deposit: formatRMShort(depositSen),
     tempoh: String(months),
     ansuran: monthlySen !== null && !loading ? formatRM(monthlySen) : undefined,
+    pelan: !loading ? label : undefined,
   })
   const waUrl = props.whatsapp ? buildWhatsAppUrl(props.whatsapp, message) : null
   const fixedDeposit = deposit.maxSen === deposit.minSen
+  const step = (n: number, text: string) => (
+    <span className="flex items-center gap-2"><span className="inline-flex size-5 items-center justify-center rounded-full bg-ink text-[11px] font-bold text-white" aria-hidden>{n}</span>{text}</span>
+  )
 
   return (
-    <section aria-labelledby="calc-title" className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-6">
+    <section aria-labelledby="calc-title" className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-6" data-testid="calculator">
       <h2 id="calc-title" className="flex items-center gap-2 text-lg font-bold text-ink">
-        <Calculator className="size-5 text-brand" aria-hidden /> Kalkulator Ansuran
+        <Calculator className="size-5 text-brand" aria-hidden /> Pakej & Ansuran
       </h2>
       <p className="mt-1 text-sm text-zinc-500">{motorcycleName}</p>
 
+      {offered.length > 0 && (
+        <fieldset className="mt-5">
+          <legend className="text-sm font-semibold text-ink">{step(1, "Pilih pakej hadiah")}</legend>
+          {offered.length > 1 && (
+            <div className={`mt-2 grid gap-2 ${offered.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
+              {offered.map((k) => {
+                const n = props.gifts[k].items.length
+                return (
+                  <label key={k} data-testid="package-tab"
+                    className="flex min-h-14 cursor-pointer flex-col items-center justify-center rounded-xl border border-zinc-300 px-1 text-center has-[:checked]:border-ink has-[:checked]:bg-ink has-[:checked]:text-white has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand">
+                    <input type="radio" name="package" value={k} checked={pkg === k} onChange={() => setChosenPkg(k)} onClick={() => setChosenPkg(k)} className="sr-only" />
+                    <span className="text-sm font-bold">Pelan {k}</span>
+                    {n > 0 && <span className="text-[11px] font-medium opacity-75">{n} hadiah</span>}
+                  </label>
+                )
+              })}
+            </div>
+          )}
+          {gifts && gifts.items.length > 0 && (
+            <div className="mt-3 rounded-xl border border-red-200 bg-red-50 p-4" data-testid="gift-list" aria-live="polite">
+              <p className="flex items-center gap-1.5 text-xs font-bold tracking-wide text-brand-dark uppercase">
+                <Gift className="size-4" aria-hidden /> Hadiah percuma Pelan {pkg}
+              </p>
+              <ul className="mt-2 space-y-2">
+                {gifts.items.map((g, i) => (
+                  <li key={i} className="flex items-center gap-3 text-sm text-ink">
+                    {g.image ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- small optional thumbnail, lazy
+                      <img src={g.image} alt="" width={36} height={36} loading="lazy" className="size-9 shrink-0 rounded-lg border border-red-100 bg-white object-contain" />
+                    ) : (
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-red-100 bg-white" aria-hidden><Gift className="size-4 text-brand" /></span>
+                    )}
+                    <span><span className="font-semibold">{g.name}</span>{g.description && <span className="block text-xs text-zinc-600">{g.description}</span>}</span>
+                  </li>
+                ))}
+              </ul>
+              {gifts.poster && <PosterButton url={gifts.poster} title={`Poster Pelan ${pkg}`} />}
+            </div>
+          )}
+          {gifts && gifts.items.length === 0 && gifts.poster && (
+            <div className="mt-3"><PosterButton url={gifts.poster} title={`Poster Pelan ${pkg}`} /></div>
+          )}
+        </fieldset>
+      )}
+
+      {options.length > 0 && (
+        <fieldset className="mt-5">
+          <legend className="text-sm font-semibold text-ink">{step(2, "Pilih pembiayaan")}</legend>
+          {choiceUnavailable && (
+            <p className="mt-1 text-xs text-amber-700">Pilihan anda tiada untuk {months} bulan. Pilihan lain dipaparkan.</p>
+          )}
+          <div className={`mt-2 grid gap-2 ${options.length > 1 ? "grid-cols-2" : ""} ${loading ? "opacity-60" : ""}`}>
+            {options.map((o) => (
+              <label key={o.planId} data-testid="provider-option" data-provider={o.provider}
+                className="flex cursor-pointer flex-col rounded-xl border border-zinc-300 p-3 has-[:checked]:border-ink has-[:checked]:ring-1 has-[:checked]:ring-ink has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand">
+                <input type="radio" name="provider" value={o.provider} checked={selected?.planId === o.planId}
+                  // onClick too: tapping the already-selected card is also a choice (kept when figures refresh)
+                  onChange={() => setChosenProvider(o.provider)} onClick={() => setChosenProvider(o.provider)} className="sr-only" />
+                <span className="text-sm font-bold text-ink">{PROVIDER_LABEL[o.provider]}</span>
+                {PROVIDER_NOTE[o.provider] && <span className="text-[11px] leading-tight text-zinc-500">{PROVIDER_NOTE[o.provider]}</span>}
+                <span className="mt-1.5 text-base font-black whitespace-nowrap text-ink">
+                  {formatRM(o.monthlySen)}<span className="text-xs font-medium text-zinc-500">/bln</span>
+                </span>
+                <span className="mt-1 flex flex-wrap gap-1">
+                  {o.featured && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-brand/10 px-2 py-0.5 text-[11px] font-bold text-brand">
+                      <Star className="size-3" aria-hidden /> Disyorkan
+                    </span>
+                  )}
+                  {options.length > 1 && o.monthlySen === cheapestInPkg && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-bold text-green-800">
+                      <BadgeCheck className="size-3" aria-hidden /> Paling jimat
+                    </span>
+                  )}
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
+
       <div className="mt-5 space-y-2">
-        <label htmlFor={ids.deposit} className="text-sm font-semibold text-ink">Deposit (RM)</label>
+        <label htmlFor={ids.deposit} className="text-sm font-semibold text-ink">{step(3, "Deposit (RM)")}</label>
         <div className="flex items-center rounded-xl border border-zinc-300 bg-white focus-within:border-ink">
           <span className="pl-4 text-zinc-500" aria-hidden>RM</span>
           <input
@@ -160,7 +265,7 @@ export function LoanCalculator(props: Props) {
 
       <fieldset className="mt-5">
         <legend className="text-sm font-semibold text-ink">Tempoh pinjaman</legend>
-        <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-5">
+        <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4">
           {durations.map((m) => (
             <label key={m}
               className="flex min-h-12 cursor-pointer items-center justify-center rounded-xl border border-zinc-300 text-sm font-semibold has-[:checked]:border-ink has-[:checked]:bg-ink has-[:checked]:text-white has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand">
@@ -170,42 +275,6 @@ export function LoanCalculator(props: Props) {
           ))}
         </div>
       </fieldset>
-
-      {plans.length > 1 && (
-        <fieldset className="mt-5">
-          <legend className="text-sm font-semibold text-ink">Pilih pelan pembiayaan</legend>
-          {choiceUnavailable && (
-            <p className="mt-1 text-xs text-amber-700">Pelan pilihan anda tiada untuk {months} bulan. Pelan lain dipaparkan.</p>
-          )}
-          <div className={`mt-2 space-y-2 ${loading ? "opacity-60" : ""}`}>
-            {plans.map((p) => (
-              <label key={p.planId} data-testid="plan-option"
-                className="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-zinc-300 px-4 py-2 has-[:checked]:border-ink has-[:checked]:ring-1 has-[:checked]:ring-ink has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand">
-                <input type="radio" name="plan" value={p.planId} checked={selected?.planId === p.planId}
-                  onChange={() => setChosenPlanId(p.planId)} className="size-4 shrink-0 accent-ink" />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold text-ink">{p.name}</span>
-                  <span className="mt-0.5 flex flex-wrap gap-1">
-                    {p.featured && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-brand/10 px-2 py-0.5 text-[11px] font-bold text-brand">
-                        <Star className="size-3" aria-hidden /> Disyorkan
-                      </span>
-                    )}
-                    {p.cheapest && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-bold text-green-800">
-                        <BadgeCheck className="size-3" aria-hidden /> Paling jimat
-                      </span>
-                    )}
-                  </span>
-                </span>
-                <span className="shrink-0 text-right text-sm font-bold whitespace-nowrap text-ink">
-                  {formatRM(p.monthlySen)}<span className="text-xs font-medium text-zinc-500">/bln</span>
-                </span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-      )}
 
       <div className="mt-6 rounded-xl bg-ink p-5 text-white" aria-live="polite">
         <p className="text-xs font-semibold tracking-widest text-zinc-400 uppercase">Anggaran Ansuran Bulanan</p>
@@ -220,7 +289,11 @@ export function LoanCalculator(props: Props) {
             {loading && <Loader2 className="size-4 animate-spin" aria-label="Mengira" />}
           </p>
         )}
-        {!error && selected && <p className="mt-1 text-xs text-zinc-300" data-testid="selected-plan">Pelan: {selected.name}</p>}
+        {!error && selected && (
+          <p className="mt-1 text-xs text-zinc-300" data-testid="selected-plan">
+            {label} · {months} bulan · Deposit {formatRMShort(depositSen)}
+          </p>
+        )}
       </div>
       <p className="mt-3 text-xs leading-relaxed text-zinc-500">{DISCLAIMER}</p>
 

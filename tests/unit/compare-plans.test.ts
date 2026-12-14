@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import { quoteAllPlans, unionMonths, type ActivePlan } from "@/lib/finance/compare-plans"
 import type { FinancingPlanConfig } from "@/lib/finance/engine"
+import { optionLabel, planExtraSen, type PriceRules } from "@/lib/finance/plan-pricing"
 
 // NOTE: rates below are TEST VALUES ONLY, not FR MOTOR's real financing rates.
 const cfg = (rate: string, months = [12, 24, 36, 48]): FinancingPlanConfig => ({
@@ -18,6 +19,9 @@ const plan = (id: string, rate: string, featured = false, months?: number[]): Ac
   name: `Pelan ${id}`,
   featured,
   config: cfg(rate, months),
+  pkg: "A",
+  provider: "jcl",
+  extraSen: 0,
 })
 const deposit = { minSen: 50_000, maxSen: 500_000, stepSen: 10_000 }
 // RM10,000 price, RM1,000 deposit → RM9,000 financed.
@@ -59,7 +63,7 @@ describe("comparing financing plans", () => {
   it("returns only public fields (no rate, price or totals)", () => {
     const r = run([plan("A", "5")])
     if (!r.ok) throw new Error(r.error)
-    expect(Object.keys(r.value.plans[0]).sort()).toEqual(["cheapest", "featured", "monthlySen", "name", "planId"])
+    expect(Object.keys(r.value.plans[0]).sort()).toEqual(["cheapest", "featured", "monthlySen", "name", "pkg", "planId", "provider"])
     expect(Object.keys(r.value).sort()).toEqual(["defaultPlanId", "depositSen", "months", "plans"])
   })
 
@@ -71,5 +75,35 @@ describe("comparing financing plans", () => {
 
   it("lists the union of durations across plans", () => {
     expect(unionMonths([plan("A", "5", false, [12, 36]), plan("B", "5", false, [24, 36, 60])])).toEqual([12, 24, 36, 60])
+  })
+})
+
+describe("six options: package × provider pricing", () => {
+  // The Owner's rules: B = A + RM280, C = B + RM180, Other = JCL + RM430.
+  const rules: PriceRules = { planBExtraSen: 28_000, planCExtraSen: 18_000, otherExtraSen: 43_000 }
+  it("adds the package and provider extras to the selling price", () => {
+    expect(planExtraSen(rules, "A", "jcl")).toBe(0)
+    expect(planExtraSen(rules, "B", "jcl")).toBe(28_000)
+    expect(planExtraSen(rules, "C", "jcl")).toBe(46_000)
+    expect(planExtraSen(rules, "A", "other")).toBe(43_000)
+    expect(planExtraSen(rules, "B", "other")).toBe(71_000)
+    expect(planExtraSen(rules, "C", "other")).toBe(89_000)
+  })
+  it("quotes each option on its own price", () => {
+    const six = (["A", "B", "C"] as const).flatMap((pkg) => (["jcl", "other"] as const).map((provider) => ({
+      ...plan(`${pkg}-${provider}`, "4"), pkg, provider, extraSen: planExtraSen(rules, pkg, provider),
+    })))
+    const r = run(six)
+    if (!r.ok) throw new Error(r.error)
+    const by = Object.fromEntries(r.value.plans.map((p) => [p.planId, p.monthlySen]))
+    // (10,000 + extra − 1,000) × 1.16 / 48, rounded up to the sen
+    expect(by["A-jcl"]).toBe(21_750)
+    expect(by["B-jcl"]).toBe(Math.ceil((900_000 + 28_000) * 1.16 / 48))
+    expect(by["C-other"]).toBe(Math.ceil((900_000 + 89_000) * 1.16 / 48))
+    expect(r.value.plans.find((p) => p.planId === "B-other")).toMatchObject({ pkg: "B", provider: "other" })
+  })
+  it("names options the same way everywhere", () => {
+    expect(optionLabel("A", "jcl")).toBe("Pelan A – JCL")
+    expect(optionLabel("C", "other")).toBe("Pelan C – Lain-lain")
   })
 })

@@ -213,12 +213,14 @@ export type Database = {
           additional_fee_sen: number;
           annual_rate_percent: number;
           created_at: string;
+          gift_package: string | null;
           id: string;
           is_active: boolean;
           is_featured: boolean;
           method: Database["public"]["Enums"]["financing_method"];
           name: string;
           notes: string;
+          provider_group: string | null;
           provider_name: string;
           rounding_increment_sen: number;
           rounding_mode: Database["public"]["Enums"]["rounding_mode"];
@@ -229,12 +231,14 @@ export type Database = {
           additional_fee_sen?: number;
           annual_rate_percent?: number;
           created_at?: string;
+          gift_package?: string | null;
           id?: string;
           is_active?: boolean;
           is_featured?: boolean;
           method?: Database["public"]["Enums"]["financing_method"];
           name: string;
           notes?: string;
+          provider_group?: string | null;
           provider_name?: string;
           rounding_increment_sen?: number;
           rounding_mode?: Database["public"]["Enums"]["rounding_mode"];
@@ -244,15 +248,114 @@ export type Database = {
           additional_fee_sen?: number;
           annual_rate_percent?: number;
           created_at?: string;
+          gift_package?: string | null;
           id?: string;
           is_active?: boolean;
           is_featured?: boolean;
           method?: Database["public"]["Enums"]["financing_method"];
           name?: string;
           notes?: string;
+          provider_group?: string | null;
           provider_name?: string;
           rounding_increment_sen?: number;
           rounding_mode?: Database["public"]["Enums"]["rounding_mode"];
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "financing_plans_gift_package_fkey";
+            columns: ["gift_package"];
+            isOneToOne: false;
+            referencedRelation: "gift_packages";
+            referencedColumns: ["code"];
+          },
+        ];
+      };
+      financing_price_rules: {
+        Row: {
+          id: boolean;
+          other_extra_sen: number;
+          plan_b_extra_sen: number;
+          plan_c_extra_sen: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: boolean;
+          other_extra_sen?: number;
+          plan_b_extra_sen?: number;
+          plan_c_extra_sen?: number;
+          updated_at?: string;
+        };
+        Update: {
+          id?: boolean;
+          other_extra_sen?: number;
+          plan_b_extra_sen?: number;
+          plan_c_extra_sen?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      gift_items: {
+        Row: {
+          created_at: string;
+          description: string;
+          id: string;
+          image_path: string | null;
+          name: string;
+          package_code: string;
+          sort_order: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          description?: string;
+          id?: string;
+          image_path?: string | null;
+          name: string;
+          package_code: string;
+          sort_order?: number;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          description?: string;
+          id?: string;
+          image_path?: string | null;
+          name?: string;
+          package_code?: string;
+          sort_order?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "gift_items_package_code_fkey";
+            columns: ["package_code"];
+            isOneToOne: false;
+            referencedRelation: "gift_packages";
+            referencedColumns: ["code"];
+          },
+        ];
+      };
+      gift_packages: {
+        Row: {
+          code: string;
+          poster_path: string | null;
+          title: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          code: string;
+          poster_path?: string | null;
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          code?: string;
+          poster_path?: string | null;
+          title?: string;
           updated_at?: string;
         };
         Relationships: [];
