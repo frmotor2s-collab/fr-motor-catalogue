@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import {
-  addOneYear, daysLeftText, dueItems, formatIC, formatPhoneMY, maskIC, normalizeIC, normalizePhoneMY, normalizePlate, reminderDetails, reminderMessage,
+  addOneYear, daysLeftText, groupItems, vehicleExpiry, dueItems, formatIC, formatPhoneMY, maskIC, normalizeIC, normalizePhoneMY, normalizePlate, reminderDetails, reminderMessage,
 } from "@/lib/customers"
 
 describe("phone numbers (Malaysia)", () => {
@@ -91,5 +91,18 @@ describe("IC / passport number", () => {
     expect(formatIC("A1234567")).toBe("A1234567")
     expect(maskIC("900101141234")).toBe("••••••-••-1234")
     expect(maskIC("A1234567")).toBe("••••4567")
+  })
+})
+
+describe("one date for insurance and road tax", () => {
+  it("uses the earliest stored date", () => {
+    expect(vehicleExpiry({ insurance_expiry: "2027-03-01", roadtax_expiry: "2027-02-01" })).toBe("2027-02-01")
+    expect(vehicleExpiry({ insurance_expiry: null, roadtax_expiry: "2027-02-01" })).toBe("2027-02-01")
+    expect(vehicleExpiry({ insurance_expiry: null, roadtax_expiry: null })).toBeNull()
+  })
+  it("shows one line when both share the date", () => {
+    const d = { expiry: "2027-01-01", daysLeft: 5, reminded: false }
+    expect(groupItems([{ kind: "insurance", ...d }, { kind: "roadtax", ...d }])).toEqual([{ label: "Insurans & roadtax", expiry: "2027-01-01", daysLeft: 5 }])
+    expect(groupItems([{ kind: "roadtax", ...d }])).toEqual([{ label: "Roadtax", expiry: "2027-01-01", daysLeft: 5 }])
   })
 })

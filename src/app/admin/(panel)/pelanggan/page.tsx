@@ -3,7 +3,7 @@ import { Plus, Search } from "lucide-react"
 
 import { Badge, buttonClass, Card, EmptyState, inputClass, PageTitle } from "@/components/admin/ui"
 import { requireAdmin } from "@/lib/auth"
-import { daysBetween, formatPhoneMY, maskIC } from "@/lib/customers"
+import { daysBetween, formatPhoneMY, maskIC, vehicleExpiry } from "@/lib/customers"
 import { createClient } from "@/lib/supabase/server"
 import { formatDateMY, todayMYT } from "@/lib/utils"
 
@@ -70,15 +70,14 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
         <Card className="overflow-x-auto p-0">
           <table className="w-full min-w-[680px] text-sm">
             <thead className="border-b border-zinc-200 bg-zinc-50 text-left text-xs font-semibold text-zinc-500 uppercase">
-              <tr><th className="px-4 py-3">No plat</th><th className="px-4 py-3">Pelanggan</th><th className="px-4 py-3">Insurans tamat</th><th className="px-4 py-3">Roadtax tamat</th><th className="px-4 py-3">WhatsApp</th></tr>
+              <tr><th className="px-4 py-3">No plat</th><th className="px-4 py-3">Pelanggan</th><th className="px-4 py-3">Insurans & roadtax tamat</th><th className="px-4 py-3">WhatsApp</th></tr>
             </thead>
             <tbody className="divide-y divide-zinc-100">
               {data!.map((c) => (
                 <tr key={c.id} className="hover:bg-zinc-50" data-testid="customer-row">
                   <td className="px-4 py-3"><Link href={`/admin/pelanggan/${c.id}`} className="font-bold whitespace-nowrap hover:underline">{c.plate_no}</Link></td>
                   <td className="px-4 py-3">{c.customer_name}<span className="block text-xs text-zinc-500">{formatPhoneMY(c.phone)}{c.ic_no && <> · IC {maskIC(c.ic_no)}</>}</span></td>
-                  <td className="px-4 py-3"><Expiry date={c.insurance_expiry} today={today} /></td>
-                  <td className="px-4 py-3"><Expiry date={c.roadtax_expiry} today={today} /></td>
+                  <td className="px-4 py-3"><Expiry date={vehicleExpiry(c)} today={today} /></td>
                   <td className="px-4 py-3">{c.whatsapp_consent ? <Badge tone="green">Setuju</Badge> : <Badge>Tiada</Badge>}</td>
                 </tr>
               ))}

@@ -23,7 +23,7 @@ export function WhatsAppForm({ values }: { values: V }) {
   const e = state.fieldErrors ?? {}
   const n = Math.min(90, Math.max(1, Number(rDays) || 14))
   const rSample = reminderMessage(rTpl, { customer_name: "Ahmad", plate_no: "ABC 1234" },
-    [{ kind: "roadtax", expiry: addDays(todayMYT(), n), daysLeft: n, reminded: false }])
+    (["insurance", "roadtax"] as const).map((kind) => ({ kind, expiry: addDays(todayMYT(), n), daysLeft: n, reminded: false })))
   const sample = fillTemplate(tpl, { motor: "Contoh Model 150", deposit: "RM1,000", tempoh: "48", ansuran: "RM225.00" })
   const cfg = { country_code: cc.replace(/\D/g, ""), phone_number: normalizeLocalNumber(num) }
   const testUrl = cfg.phone_number.length >= 6 ? buildWhatsAppUrl(cfg, sample) : null

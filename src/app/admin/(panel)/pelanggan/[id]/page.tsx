@@ -4,6 +4,7 @@ import { z } from "zod"
 
 import { Card, PageTitle } from "@/components/admin/ui"
 import { requireAdmin } from "@/lib/auth"
+import { vehicleExpiry } from "@/lib/customers"
 import { createClient } from "@/lib/supabase/server"
 import { formatDateMY } from "@/lib/utils"
 
@@ -29,7 +30,10 @@ export default async function CustomerPage({ params, searchParams }: { params: P
       <Card>
         <CustomerForm initial={{
           id: c.id, customer_name: c.customer_name, phone: c.phone, ic_no: c.ic_no ?? "", plate_no: c.plate_no, address: c.address,
-          insurance_expiry: c.insurance_expiry ?? "", roadtax_expiry: c.roadtax_expiry ?? "", whatsapp_consent: c.whatsapp_consent, notes: c.notes,
+          expiry_date: vehicleExpiry(c) ?? "",
+          expiry_note: c.insurance_expiry && c.roadtax_expiry && c.insurance_expiry !== c.roadtax_expiry
+            ? `Rekod lama: insurans ${formatDateMY(c.insurance_expiry)}, roadtax ${formatDateMY(c.roadtax_expiry)}. Tarikh paling awal dipaparkan; simpan akan menyatukan kedua-duanya.`
+            : undefined, whatsapp_consent: c.whatsapp_consent, notes: c.notes,
         }} />
       </Card>
       {admin.role === "owner" && (

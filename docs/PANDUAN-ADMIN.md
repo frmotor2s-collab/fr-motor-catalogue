@@ -139,7 +139,7 @@ Promosi aktif dipaparkan di laman utama, halaman Promosi, kad katalog dan halama
 
 **Pelanggan → Tambah pelanggan** (Owner dan Staff):
 - nama, no plat, no telefon (WhatsApp), **no IC / pasport** (pilihan), alamat (pilihan);
-- tarikh tamat insurans dan roadtax (pilihan);
+- **satu** tarikh tamat untuk insurans & roadtax (pilihan; kedua-duanya biasanya diperbaharui serentak);
 - kotak **Pelanggan bersetuju menerima peringatan melalui WhatsApp**: tanya pelanggan dahulu;
 - catatan dalaman.
 
@@ -149,7 +149,7 @@ No plat dan nombor telefon diselaraskan automatik (`wxy1234` → `WXY 1234`, `01
 1. Senarai pelanggan yang insurans/roadtax tamat dalam **14 hari** (atau sudah tamat) muncul di sini, di kad Dashboard, dan sebagai nombor pada menu. Anda dimaklumkan dahulu; tiada mesej dihantar sendiri.
 2. Tekan **WhatsApp**: WhatsApp dibuka dengan mesej siap ditulis (nama, no plat, tarikh tamat). Semak, kemudian tekan Hantar di WhatsApp.
 3. Kembali dan tekan **Sudah dimaklumkan**. Rekod berpindah ke "Sudah dimaklumkan, menunggu renew".
-4. Selepas pelanggan renew, tekan **Sudah renew (+1 tahun)**, atau sunting tarikh baharu di rekod pelanggan. Peringatan akan muncul semula secara automatik tahun depan.
+4. Selepas pelanggan renew, tekan **Sudah renew (+1 tahun)**, atau sunting tarikh tamat baharu di rekod pelanggan. Peringatan akan muncul semula secara automatik tahun depan.
 
 Pelanggan tanpa persetujuan WhatsApp hanya dipaparkan dengan butang **Telefon**.
 

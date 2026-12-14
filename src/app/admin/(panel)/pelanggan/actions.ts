@@ -21,8 +21,7 @@ const Schema = z.object({
   plate_no: z.string().min(2, "No plat tidak sah.").max(15, "No plat terlalu panjang."),
   ic_no: z.string().nullable().refine((v) => v !== null, "No IC tidak sah (12 digit MyKad, atau no pasport)."),
   address: z.string().trim().max(500, "Maksimum 500 aksara."),
-  insurance_expiry: date,
-  roadtax_expiry: date,
+  expiry_date: date,
   whatsapp_consent: z.boolean(),
   notes: z.string().trim().max(1000, "Maksimum 1000 aksara."),
 })
@@ -40,13 +39,14 @@ export async function saveCustomer(_prev: ActionState, fd: FormData): Promise<Ac
     plate_no: normalizePlate(String(fd.get("plate_no") ?? "")),
     ic_no: normalizeIC(String(fd.get("ic_no") ?? "")),
     address: String(fd.get("address") ?? "").replace(/\r\n/g, "\n"),
-    insurance_expiry: fd.get("insurance_expiry"),
-    roadtax_expiry: fd.get("roadtax_expiry"),
+    expiry_date: fd.get("expiry_date"),
     whatsapp_consent: fd.get("whatsapp_consent") === "1",
     notes: String(fd.get("notes") ?? "").replace(/\r\n/g, "\n"),
   })
   if (!parsed.success) return { ok: false, message: "Sila semak medan yang bertanda.", fieldErrors: fieldErrors(parsed.error) }
-  const row = { ...parsed.data, phone: parsed.data.phone!, ic_no: parsed.data.ic_no || null }
+  const { expiry_date, ...rest } = parsed.data
+  // One date: insurance and road tax are renewed together.
+  const row = { ...rest, phone: rest.phone!, ic_no: rest.ic_no || null, insurance_expiry: expiry_date, roadtax_expiry: expiry_date }
 
   const db = await createClient()
   const id = String(fd.get("id") ?? "")
