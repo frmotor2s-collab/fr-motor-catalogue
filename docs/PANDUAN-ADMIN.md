@@ -157,7 +157,12 @@ Promosi aktif dipaparkan di laman utama, halaman Promosi, kad katalog dan halama
 dikongsi oleh JCL Credit dan Lain-lain. Kemas kini sekali sahaja.
 
 - Pilih tab pelan, kemudian **Tambah hadiah** (nama wajib, keterangan pilihan).
-- Butang pada setiap hadiah: ↑ ↓ (susunan), ✎ (sunting), gambar kecil (pilihan), 🗑 (padam).
+- **Susun:** seret ikon ⠿ di kiri hadiah ke kedudukan baharu (tetikus atau jari; pada telefon, tekan dan tahan sekejap). Susunan **disimpan automatik**. Butang ↑ ↓ juga boleh digunakan.
+- Butang lain pada setiap hadiah: ✎ (sunting), gambar kecil (pilihan), 🗑 (padam).
+- **Salin daripada pelan lain:** di tab pelan sasaran, tekan *Salin daripada Pelan A/B/C*.
+  - Hadiah ditambah ke hujung senarai, ikut susunan asal.
+  - Nama yang sudah ada dilangkau, jadi tiada pendua.
+  - Gambar disalin sebagai fail berasingan. Sunting atau padam salinan tidak menjejaskan pelan asal.
 - **Poster** (pilihan): pelanggan tekan *Lihat poster* untuk membukanya. Senarai hadiah tetap dipaparkan sebagai teks.
   **Jangan letak harga atau ansuran dalam poster**, kerana ia mungkin berbeza daripada kalkulator.
 - Perubahan dipaparkan di laman awam dalam masa beberapa saat.

@@ -39,6 +39,7 @@ export default async function GiftsPage({ searchParams }: { searchParams: Promis
       <p className="mb-4 text-sm text-zinc-600">Digunakan oleh: <strong>{optionLabel(pkg, "jcl")}</strong> dan <strong>{optionLabel(pkg, "other")}</strong></p>
       <Card>
         <GiftManager key={pkg} pkg={pkg}
+          others={PACKAGES.filter((p) => p !== pkg).map((p) => ({ code: p, count: n(p) }))}
           poster={storagePublicUrl(pack?.poster_path ?? null)}
           items={(items ?? []).map((i) => ({ id: i.id, name: i.name, description: i.description, image: storagePublicUrl(i.image_path) }))} />
       </Card>
