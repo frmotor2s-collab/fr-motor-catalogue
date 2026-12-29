@@ -33,7 +33,7 @@ export type PosterData = {
   issuedOn: string
 }
 
-export type PosterImages = { motor: HTMLImageElement | null; logo: HTMLImageElement | null }
+export type PosterImages = { motors: HTMLImageElement[]; logo: HTMLImageElement | null }
 
 type Ctx = CanvasRenderingContext2D
 type TextOptions = { size: number; weight?: number; color?: string; align?: CanvasTextAlign; maxWidth?: number; clip?: boolean }
@@ -154,7 +154,16 @@ export function drawPoster(ctx: Ctx, data: PosterData, images: PosterImages, fon
     tagX += w + 18
   }
 
-  drawMotor(ctx, images.motor, { x: 250, y: 330, w: POSTER_W - 500, h: 650 })
+  if (images.motors.length <= 1) {
+    if (images.motors[0]) drawMotor(ctx, images.motors[0], { x: 250, y: 330, w: POSTER_W - 500, h: 650 })
+  } else {
+    // Several colours in a row, all standing on the same line below the labels
+    const gap = 26
+    const count = images.motors.length
+    const w = (W - gap * (count - 1)) / count
+    const h = count === 2 ? 560 : 520
+    images.motors.forEach((img, i) => drawMotor(ctx, img, { x: M + i * (w + gap), y: 966 - h, w, h }, true))
+  }
 
   // Lowest instalment + prices
   let y = 1000
@@ -366,8 +375,7 @@ function drawStage(ctx: Ctx) {
  * Photos on a plain light background are trimmed and blended into the
  * showroom; any other photo is shown whole in a rounded frame.
  */
-function drawMotor(ctx: Ctx, img: HTMLImageElement | null, area: { x: number; y: number; w: number; h: number }) {
-  if (!img) return
+function drawMotor(ctx: Ctx, img: HTMLImageElement, area: { x: number; y: number; w: number; h: number }, standOnFloor = false) {
   const scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight))
   const w = Math.round(img.naturalWidth * scale)
   const h = Math.round(img.naturalHeight * scale)
@@ -384,7 +392,7 @@ function drawMotor(ctx: Ctx, img: HTMLImageElement | null, area: { x: number; y:
 
   const fit = (sw: number, sh: number) => {
     const s = Math.min(area.w / sw, area.h / sh)
-    return { w: sw * s, h: sh * s, x: area.x + (area.w - sw * s) / 2, y: area.y + (area.h - sh * s) / 2 }
+    return { w: sw * s, h: sh * s, x: area.x + (area.w - sw * s) / 2, y: area.y + (area.h - sh * s) * (standOnFloor ? 1 : 0.5) }
   }
   if (!box) {
     const d = fit(w, h)
