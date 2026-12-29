@@ -111,7 +111,8 @@ export type PosterDocuments = { title: string; items: string[]; note?: string }
 export function posterDocuments(layout: PosterLayout): PosterDocuments[] {
   const both = layout.mode === "providers"
   const jcl = !both && layout.provider === "jcl"
-  const statement = (name: string, months: number) => (both ? `${name} (JCL: ${months} bulan)` : jcl ? `${name} ${months} bulan` : name)
+  // Company statement: 6 months for JCL, 3 for the others. Personal: 3 months for all.
+  const company = both ? "3 bulan (JCL: 6 bulan)" : jcl ? "6 bulan" : "3 bulan"
   return [
     {
       title: "Swasta",
@@ -119,7 +120,7 @@ export function posterDocuments(layout: PosterLayout): PosterDocuments[] {
       note: both ? "Akaun gaji. Pilihan bagi Lain-lain" : jcl ? "Akaun gaji" : "Akaun gaji. Pilihan (optional)",
     },
     { title: "Kerajaan", items: ["IC", "Slip gaji 1 bulan"] },
-    { title: "Berniaga / Kerja sendiri", items: ["IC", "SSM 3 muka surat", statement("Penyata bank syarikat", 6), statement("Penyata bank personal", 3)] },
+    { title: "Berniaga / Kerja sendiri", items: ["IC", "SSM 3 muka surat", `Penyata bank syarikat ${company}`, "Penyata bank personal 3 bulan"] },
   ]
 }
 

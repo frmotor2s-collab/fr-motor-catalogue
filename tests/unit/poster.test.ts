@@ -37,7 +37,7 @@ describe("poster plans side by side", () => {
 
 describe("loan documents follow the providers on the poster", () => {
   const items = (l: Parameters<typeof posterDocuments>[0]) => posterDocuments(l).map((d) => [...d.items, d.note])
-  it("JCL needs 6 and 3 months of statements; Lain-lain names no period", () => {
+  it("company statement: 6 months for JCL, 3 for Lain-lain; personal: always 3", () => {
     expect(items({ mode: "packages", provider: "jcl" })).toEqual([
       ["IC", "Slip gaji 1 bulan", "Penyata bank 1 bulan", "Akaun gaji"],
       ["IC", "Slip gaji 1 bulan", undefined],
@@ -45,12 +45,12 @@ describe("loan documents follow the providers on the poster", () => {
     ])
     const other = items({ mode: "single", pkg: "A", provider: "other" })
     expect(other[0][3]).toBe("Akaun gaji. Pilihan (optional)")
-    expect(other[2].slice(2, 4)).toEqual(["Penyata bank syarikat", "Penyata bank personal"])
+    expect(other[2].slice(2, 4)).toEqual(["Penyata bank syarikat 3 bulan", "Penyata bank personal 3 bulan"])
   })
   it("side by side: says which part is for JCL only", () => {
     const both = items({ mode: "providers", pkg: "A" })
     expect(both[0][3]).toBe("Akaun gaji. Pilihan bagi Lain-lain")
-    expect(both[2][2]).toBe("Penyata bank syarikat (JCL: 6 bulan)")
+    expect(both[2][2]).toBe("Penyata bank syarikat 3 bulan (JCL: 6 bulan)")
   })
 })
 
