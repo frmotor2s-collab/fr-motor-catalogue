@@ -2,7 +2,7 @@ import "server-only"
 
 import { quoteAllPlans, unionMonths, type ActivePlan, type PlanQuotes } from "@/lib/finance/compare-plans"
 import type { FinancingPlanConfig, QuoteResult } from "@/lib/finance/engine"
-import { isPackage, isProvider, optionLabel, planExtraSen, type PriceRules } from "@/lib/finance/plan-pricing"
+import { isPackage, isProvider, optionLabel, planExtraSen, type PackageCode, type PriceRules, type ProviderGroup } from "@/lib/finance/plan-pricing"
 import { createServiceClient } from "@/lib/supabase/service"
 
 /**
@@ -111,6 +111,42 @@ export async function getPublicQuote(motorcycleId: string, depositSen: number, m
     return { ok: false, error: r.error === "DEPOSIT_NOT_BELOW_PRICE" ? "DEPOSIT_ABOVE_MAX" : r.error }
   }
   return { ok: true, ...r.value }
+}
+
+/**
+ * Every active option at every duration for one motorcycle and deposit, for
+ * the admin quotation poster. Same public-safe figures as the calculator.
+ */
+export async function getPosterQuotes(motorcycleId: string, depositSen: number): Promise<
+  { ok: true; quotes: { pkg: PackageCode; provider: ProviderGroup; months: number; monthlySen: number }[] } | { ok: false; error: Extract<PublicQuoteResult, { ok: false }>["error"] }
+> {
+  const db = createServiceClient()
+  const [{ data: moto }, plans] = await Promise.all([
+    db
+      .from("motorcycles")
+      .select("deposit_min_sen, deposit_max_sen, deposit_step_sen, motorcycle_prices(selling_price_sen)")
+      .eq("id", motorcycleId)
+      .eq("is_active", true)
+      .maybeSingle(),
+    loadActivePlans(db),
+  ])
+  if (!moto) return { ok: false, error: "NOT_FOUND" }
+  const price = (moto.motorcycle_prices as { selling_price_sen: number } | null)?.selling_price_sen
+  if (!price || plans.length === 0) return { ok: false, error: "PLAN_UNAVAILABLE" }
+
+  const deposit = { minSen: moto.deposit_min_sen, maxSen: moto.deposit_max_sen, stepSen: moto.deposit_step_sen }
+  const quotes: { pkg: PackageCode; provider: ProviderGroup; months: number; monthlySen: number }[] = []
+  let firstError: Exclude<QuoteResult, { ok: true }>["error"] | null = null
+  for (const months of unionMonths(plans)) {
+    const r = quoteAllPlans(plans, price, depositSen, months, deposit)
+    if (r.ok) quotes.push(...r.value.plans.map((p) => ({ pkg: p.pkg, provider: p.provider, months, monthlySen: p.monthlySen })))
+    else firstError ??= r.error
+  }
+  if (quotes.length === 0) {
+    const error = firstError ?? "PLAN_UNAVAILABLE"
+    return { ok: false, error: error === "DEPOSIT_NOT_BELOW_PRICE" ? "DEPOSIT_ABOVE_MAX" : error }
+  }
+  return { ok: true, quotes }
 }
 
 export type StartingQuote = { monthlySen: number; months: number; depositSen: number }
