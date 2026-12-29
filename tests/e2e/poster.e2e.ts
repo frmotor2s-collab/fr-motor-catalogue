@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs"
 import type { Browser, Page } from "playwright-core"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
+import { service } from "../helpers/fixtures"
 import { chromium, findLeaks, login, noHorizontalOverflow, recordResponses } from "./helpers"
 
 let browser: Browser
@@ -65,6 +66,42 @@ describe("quotation poster", () => {
     await page.getByText(/Pelan ini tiada ansuran/).waitFor({ timeout: 15_000 })
     expect(await imageButton(page).isDisabled()).toBe(true)
     await ctx.close()
+  })
+
+  it("up to three photos in a row, never none", async () => {
+    const { data: moto } = await service.from("motorcycles").select("id, motorcycle_images(storage_path)").eq("slug", "test-alpha-150").single()
+    const from = moto!.motorcycle_images[0].storage_path
+    const added: string[] = []
+    for (let i = 1; i <= 3; i++) {
+      const path = `motorcycles/${moto!.id}/${crypto.randomUUID()}.png`
+      expect((await service.storage.from("motorcycle-images").copy(from, path)).error).toBeNull()
+      expect((await service.from("motorcycle_images").insert({ motorcycle_id: moto!.id, storage_path: path, alt_text: "TEST", sort_order: i })).error).toBeNull()
+      added.push(path)
+    }
+    const { ctx, page } = await login(browser, "owner@test.frmotor.local")
+    try {
+      const photos = page.getByRole("group", { name: "Gambar motosikal" }).getByRole("button")
+      // The catalogue data is cached for a short while; any admin save refreshes it
+      await page.goto("/admin/pembiayaan")
+      await page.getByRole("button", { name: "Simpan tambahan harga" }).click()
+      await page.getByText(/Tambahan harga disimpan/).waitFor({ timeout: 15_000 })
+      await page.goto("/admin/poster")
+      await page.getByLabel("Motosikal", { exact: true }).selectOption({ label: "TestBrand Alpha 150" })
+      await expect.poll(() => photos.count(), { timeout: 15_000 }).toBe(4)
+      const pressed = () => photos.evaluateAll((els) => els.map((e) => e.getAttribute("aria-pressed") === "true"))
+      await photos.nth(0).click()
+      expect(await pressed()).toEqual([true, false, false, false])
+      await photos.nth(1).click()
+      await photos.nth(2).click()
+      expect(await pressed()).toEqual([true, true, true, false])
+      expect(await photos.nth(3).isDisabled()).toBe(true)
+      await expect.poll(() => imageButton(page).isEnabled(), { timeout: 15_000 }).toBe(true)
+      expect(jpegSize((await download(page, "Muat turun gambar")).bytes)).toEqual([1748, 2480])
+    } finally {
+      await ctx.close()
+      await service.from("motorcycle_images").delete().in("storage_path", added)
+      await service.storage.from("motorcycle-images").remove(added)
+    }
   })
 
   it("fits a phone", async () => {

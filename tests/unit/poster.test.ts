@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { displayPhone, giftLines, posterDocuments, posterFacts, posterFileName, posterPlans, tenureLabel, type PosterQuote } from "@/lib/poster/content"
+import { displayPhone, giftLines, posterDocuments, posterFacts, posterFileName, posterPlans, tenureLabel, togglePhoto, type PosterQuote } from "@/lib/poster/content"
 import { jpegToA5Pdf } from "@/lib/poster/pdf"
 
 const gifts = { A: ["Topi"], B: ["Topi", "Kunci"], C: ["1", "2", "3", "4", "5", "6"] }
@@ -51,6 +51,15 @@ describe("loan documents follow the providers on the poster", () => {
     const both = items({ mode: "providers", pkg: "A" })
     expect(both[0][3]).toBe("Akaun gaji. Pilihan bagi Lain-lain")
     expect(both[2][2]).toBe("Penyata bank syarikat 3 bulan (JCL: 6 bulan)")
+  })
+})
+
+describe("motorcycle photos", () => {
+  it("keeps one to three, in the order chosen", () => {
+    expect(togglePhoto(["a"], "a")).toEqual(["a"])
+    expect(togglePhoto(["b"], "a")).toEqual(["b", "a"])
+    expect(togglePhoto(["a", "b", "c"], "d")).toEqual(["a", "b", "c"])
+    expect(togglePhoto(["a", "b", "c"], "b")).toEqual(["a", "c"])
   })
 })
 

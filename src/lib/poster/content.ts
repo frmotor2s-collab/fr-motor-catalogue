@@ -20,6 +20,8 @@ export type PosterLayout =
 
 /** The poster has room for this many durations. */
 export const MAX_TENURES = 3
+/** Motorcycle photos (usually colours) that fit side by side. */
+export const MAX_PHOTOS = 3
 /** Gift lines that fit on a plan card. */
 export const MAX_GIFTS = 5
 
@@ -46,6 +48,12 @@ export function amountOnly(sen: number): string {
 /** The longest durations first, which are also the lowest instalments. */
 export function defaultTenures(months: number[]): number[] {
   return [...new Set(months)].sort((a, b) => b - a).slice(0, MAX_TENURES)
+}
+
+/** Adds or removes a photo. At least one stays, at most MAX_PHOTOS; the order chosen is the order on the poster. */
+export function togglePhoto(chosen: string[], url: string): string[] {
+  if (chosen.includes(url)) return chosen.length > 1 ? chosen.filter((u) => u !== url) : chosen
+  return chosen.length < MAX_PHOTOS ? [...chosen, url] : chosen
 }
 
 /** Price tiles under the photo. */

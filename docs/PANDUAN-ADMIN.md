@@ -172,7 +172,7 @@ dikongsi oleh JCL Credit dan Lain-lain. Kemas kini sekali sahaja.
 **Poster Quotation** (Owner dan Staff) menghasilkan poster A5 untuk satu motosikal.
 
 1. Pilih **Motosikal**. Harga tunai, rebate, insurans, ansuran, hadiah, status stok, promosi dan gambar diisi sendiri daripada katalog.
-2. Pilih **Susunan pelan**: *Pelan A | B | C*, *JCL | Lain-lain*, atau *Satu pelan*. Ubah deposit, tempoh (maksimum 3) dan gambar jika perlu.
+2. Pilih **Susunan pelan**: *Pelan A | B | C*, *JCL | Lain-lain*, atau *Satu pelan*. Ubah deposit, tempoh (maksimum 3) dan gambar jika perlu. Pilih 1 gambar untuk paparan besar, atau 2 hingga 3 warna untuk disusun berderet.
 3. Tekan **Kongsi poster** (telefon), **Muat turun gambar**, atau **Muat turun PDF A5** untuk cetak.
 
 - Senarai **dokumen diperlukan** (Swasta, Kerajaan, Berniaga) dipaparkan sendiri dan berubah ikut pembiayaan yang dipilih (JCL Credit atau Lain-lain).

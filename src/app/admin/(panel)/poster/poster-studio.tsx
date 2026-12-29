@@ -9,7 +9,7 @@ import { Button, Card, Field, inputClass, SelectField } from "@/components/admin
 import { PACKAGES, PROVIDER_LABEL, PROVIDERS, type PackageCode, type ProviderGroup } from "@/lib/finance/plan-pricing"
 import { formatRMShort, parseRMToSen } from "@/lib/money"
 import {
-  amountOnly, defaultTenures, giftLines, MAX_TENURES, posterDocuments, posterFacts, posterFileName, posterPlans, tenureLabel,
+  amountOnly, defaultTenures, giftLines, MAX_PHOTOS, MAX_TENURES, posterDocuments, posterFacts, posterFileName, posterPlans, tenureLabel, togglePhoto,
   type PosterLayout, type PosterQuote,
 } from "@/lib/poster/content"
 import { drawPoster, loadPosterImage, POSTER_H, POSTER_W, type PosterData } from "@/lib/poster/draw"
@@ -122,10 +122,10 @@ function PosterEditor({ motor, layout, gifts, business, issuedOn, picker, planCo
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [depositSen, setDepositSen] = useState(motor.deposit.minSen)
   const [depositText, setDepositText] = useState(String(motor.deposit.minSen / 100))
-  const [photo, setPhoto] = useState<string | null>(motor.images[0] ?? null)
+  const [photos, setPhotos] = useState<string[]>(motor.images.slice(0, 1))
   const [chosenMonths, setChosenMonths] = useState<number[] | null>(null)
   const [state, setState] = useState<QuoteState | null>(null)
-  const [output, setOutput] = useState<{ data: PosterData; jpeg: Blob } | null>(null)
+  const [output, setOutput] = useState<{ data: PosterData; photos: string[]; jpeg: Blob } | null>(null)
   const [message, setMessage] = useState<string | null>(null)
 
   useEffect(() => {
@@ -181,21 +181,22 @@ function PosterEditor({ motor, layout, gifts, business, issuedOn, picker, planCo
       const family = getComputedStyle(document.body).fontFamily
       // Only the real web font: the browser rejects the load when a local fallback is not installed
       const webFont = family.split(",")[0]
-      const [motorImg, logo] = await Promise.all([
-        loadPosterImage(posterSrc(photo)), loadPosterImage(posterSrc(business.logo)),
+      const [motors, logo] = await Promise.all([
+        Promise.all(photos.map((url) => loadPosterImage(posterSrc(url)))), loadPosterImage(posterSrc(business.logo)),
         ...[500, 600, 700, 800, 900].map((w) => document.fonts.load(`${w} 40px ${webFont}`).catch(() => [])),
       ] as const)
       const canvas = canvasRef.current
       if (!live || !canvas) return
-      drawPoster(canvas.getContext("2d")!, data, { motor: motorImg, logo }, family)
-      setMessage(photo && !motorImg ? "Gambar motosikal gagal dimuatkan. Pilih gambar lain atau muat semula halaman." : null)
-      canvas.toBlob((jpeg) => { if (live && jpeg) setOutput({ data, jpeg }) }, "image/jpeg", 0.95)
+      const loaded = motors.filter((m) => m !== null)
+      drawPoster(canvas.getContext("2d")!, data, { motors: loaded, logo }, family)
+      setMessage(loaded.length < photos.length ? "Ada gambar motosikal yang gagal dimuatkan. Pilih gambar lain atau muat semula halaman." : null)
+      canvas.toBlob((jpeg) => { if (live && jpeg) setOutput({ data, photos, jpeg }) }, "image/jpeg", 0.95)
     })()
     return () => { live = false }
-  }, [data, photo, business.logo])
+  }, [data, photos, business.logo])
 
   // Only offer files that match what is on screen
-  const jpeg = output && output.data === data ? output.jpeg : null
+  const jpeg = output && output.data === data && output.photos === photos ? output.jpeg : null
   const fileName = posterFileName(`${motor.brand} ${motor.model}`)
   const shareFile = useMemo(() => (jpeg ? new File([jpeg], `${fileName}.jpg`, { type: "image/jpeg" }) : null), [jpeg, fileName])
   const canShare = shareFile !== null && typeof navigator.canShare === "function" && navigator.canShare({ files: [shareFile] })
@@ -256,15 +257,21 @@ function PosterEditor({ motor, layout, gifts, business, issuedOn, picker, planCo
           </div>
           {motor.images.length > 1 && (
             <div role="group" aria-label="Gambar motosikal" className="space-y-1.5">
-              <p className="text-sm font-semibold text-zinc-800">Gambar / warna</p>
+              <p className="text-sm font-semibold text-zinc-800">Gambar / warna (maksimum {MAX_PHOTOS})</p>
+              <p className="text-xs text-zinc-500">Pilih 1 untuk gambar besar, atau 2 hingga 3 untuk disusun berderet. Tekan sekali lagi untuk buang.</p>
               <div className="flex flex-wrap gap-2">
-                {motor.images.map((url, i) => (
-                  <button key={url} type="button" aria-label={`Gambar ${i + 1}`} aria-pressed={url === photo} onClick={() => setPhoto(url)}
-                    className={cn("overflow-hidden rounded-xl border-2 bg-white", url === photo ? "border-brand" : "border-zinc-200")}>
+                {motor.images.map((url, i) => {
+                  const place = photos.indexOf(url)
+                  return (
+                  <button key={url} type="button" aria-label={`Gambar ${i + 1}`} aria-pressed={place >= 0} disabled={place < 0 && photos.length >= MAX_PHOTOS}
+                    onClick={() => setPhotos((p) => togglePhoto(p, url))}
+                    className={cn("relative overflow-hidden rounded-xl border-2 bg-white disabled:opacity-40", place >= 0 ? "border-brand" : "border-zinc-200")}>
+                    {place >= 0 && photos.length > 1 && <span aria-hidden className="absolute top-1 left-1 flex size-5 items-center justify-center rounded-full bg-brand text-xs font-bold text-white">{place + 1}</span>}
                     {/* eslint-disable-next-line @next/next/no-img-element -- small thumbnail of an already optimised photo */}
                     <img src={getImageProps({ src: url, alt: "", width: 96, height: 72 }).props.src} alt="" width={96} height={72} loading="lazy" className="h-[72px] w-24 object-contain" />
                   </button>
-                ))}
+                  )
+                })}
               </div>
             </div>
           )}
