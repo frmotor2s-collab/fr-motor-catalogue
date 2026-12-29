@@ -105,6 +105,24 @@ export function posterPlans(quotes: PosterQuote[], layout: PosterLayout, months:
   }
 }
 
+export type PosterDocuments = { title: string; items: string[]; note?: string }
+
+/** Loan documents per type of job (the shop's own list), worded for the providers on the poster. */
+export function posterDocuments(layout: PosterLayout): PosterDocuments[] {
+  const both = layout.mode === "providers"
+  const jcl = !both && layout.provider === "jcl"
+  const statement = (name: string, months: number) => (both ? `${name} (JCL: ${months} bulan)` : jcl ? `${name} ${months} bulan` : name)
+  return [
+    {
+      title: "Swasta",
+      items: ["IC", "Slip gaji 1 bulan", "Penyata bank 1 bulan"],
+      note: both ? "Akaun gaji. Pilihan bagi Lain-lain" : jcl ? "Akaun gaji" : "Akaun gaji. Pilihan (optional)",
+    },
+    { title: "Kerajaan", items: ["IC", "Slip gaji 1 bulan"] },
+    { title: "Berniaga / Kerja sendiri", items: ["IC", "SSM 3 muka surat", statement("Penyata bank syarikat", 6), statement("Penyata bank personal", 3)] },
+  ]
+}
+
 /** "60" + "169219498" → "016 921 9498" (Malaysian numbers only; others are shown as +CC…). */
 export function displayPhone(countryCode: string, local: string): string {
   if (countryCode !== "60") return `+${countryCode} ${local}`

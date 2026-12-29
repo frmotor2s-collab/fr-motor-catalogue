@@ -15,7 +15,7 @@ import { PosterStudio, type PosterMotor } from "./poster-studio"
 export const metadata = { title: "Poster Quotation" }
 
 export default async function PosterPage() {
-  const admin = await requireAdmin()
+  await requireAdmin()
   const db = await createClient()
   const [catalogue, gifts, { site, whatsapp }, { data: deposits }] = await Promise.all([
     getCatalogue(),
@@ -42,9 +42,7 @@ export default async function PosterPage() {
         <PosterStudio
           motors={motors}
           gifts={{ A: gifts.A.items.map((g) => g.name), B: gifts.B.items.map((g) => g.name), C: gifts.C.items.map((g) => g.name) } satisfies Record<(typeof PACKAGES)[number], string[]>}
-          business={{ name: site.business_name || "FR MOTOR", address: site.address.replace(/\s+/g, " ").trim(), logo: storagePublicUrl(site.logo_path) }}
-          defaults={{ name: admin.full_name, phone: isWhatsAppConfigured(whatsapp) ? displayPhone(whatsapp.country_code, whatsapp.phone_number) : "" }}
-          storageKey={`poster-advisor-${admin.id}`}
+          business={{ name: site.business_name || "FR MOTOR", address: site.address.replace(/\s+/g, " ").trim(), logo: storagePublicUrl(site.logo_path), phone: isWhatsAppConfigured(whatsapp) ? displayPhone(whatsapp.country_code, whatsapp.phone_number) : "" }}
           issuedOn={formatDateMY(todayMYT())}
         />
       )}

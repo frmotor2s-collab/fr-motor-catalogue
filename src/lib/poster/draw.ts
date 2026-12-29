@@ -1,7 +1,7 @@
 import { contentBox, detectBackground } from "@/lib/image-fit"
 import { WHATSAPP_PATH } from "@/lib/whatsapp-glyph"
 
-import type { PosterFact, PosterPlan } from "./content"
+import type { PosterDocuments, PosterFact, PosterPlan } from "./content"
 
 /** A5 (148 × 210 mm) at 300 dpi. */
 export const POSTER_W = 1748
@@ -24,7 +24,7 @@ export type PosterData = {
   plans: PosterPlan[]
   sharedGifts: string[]
   sharedGiftsTitle: string
-  advisor: { name: string; role: string; trust: string }
+  documents: PosterDocuments[]
   phone: string
   businessName: string
   address: string
@@ -33,7 +33,7 @@ export type PosterData = {
   issuedOn: string
 }
 
-export type PosterImages = { motor: HTMLImageElement | null; logo: HTMLImageElement | null; advisor: HTMLImageElement | null }
+export type PosterImages = { motor: HTMLImageElement | null; logo: HTMLImageElement | null }
 
 type Ctx = CanvasRenderingContext2D
 type TextOptions = { size: number; weight?: number; color?: string; align?: CanvasTextAlign; maxWidth?: number; clip?: boolean }
@@ -72,15 +72,17 @@ export function drawPoster(ctx: Ctx, data: PosterData, images: PosterImages, fon
     ctx.fillText(value, x, y)
     return width
   }
-  /** Up to two lines, broken at a space. */
-  const twoLines = (value: string, x: number, y: number, lineHeight: number, o: TextOptions & { maxWidth: number }) => {
+  /** Wraps at spaces into at most three lines, centred vertically on `mid`. */
+  const threeLines = (value: string, x: number, mid: number, lineHeight: number, o: TextOptions & { maxWidth: number }) => {
     setFont(o)
-    const words = value.split(/\s+/)
-    let first = ""
-    while (words.length && ctx.measureText(`${first} ${words[0]}`.trim()).width <= o.maxWidth) first = `${first} ${words.shift()}`.trim()
-    if (!first) return void text(value, x, y, o)
-    text(first, x, y, o)
-    if (words.length) text(words.join(" "), x, y + lineHeight, o)
+    const lines: string[] = []
+    for (const word of value.split(" ")) {
+      const last = lines.at(-1)
+      if (last !== undefined && (lines.length === 3 || ctx.measureText(`${last} ${word}`).width <= o.maxWidth)) lines[lines.length - 1] = `${last} ${word}`
+      else lines.push(word)
+    }
+    const top = mid - ((lines.length - 1) * lineHeight) / 2 + o.size * 0.35
+    lines.forEach((l, i) => text(l, x, top + i * lineHeight, o))
   }
   const panel = (x: number, y: number, w: number, h: number, r: number, fill: string | CanvasGradient, stroke?: string, shadow = false) => {
     ctx.save()
@@ -152,65 +154,50 @@ export function drawPoster(ctx: Ctx, data: PosterData, images: PosterImages, fon
     tagX += w + 18
   }
 
-  drawMotor(ctx, images.motor, { x: 250, y: 330, w: POSTER_W - 500, h: 700 })
+  drawMotor(ctx, images.motor, { x: 250, y: 330, w: POSTER_W - 500, h: 650 })
 
-  // Lowest instalment + sales advisor
-  let y = 1050
-  const heroH = 296
+  // Lowest instalment + prices
+  let y = 1000
+  const heroH = 284
   panel(M, y, W, heroH, 36, "#ffffff", undefined, true)
   const split = M + W / 2
-  text("Bulanan serendah", M + 60, y + 66, { size: 38, weight: 700 })
+  text("Bulanan serendah", M + 60, y + 62, { size: 38, weight: 700 })
   if (data.heroAmount) {
-    const rm = text("RM", M + 60, y + 208, { size: 80, weight: 800, color: RED })
-    const amount = text(data.heroAmount, M + 68 + rm, y + 208, { size: 172, weight: 900, color: RED, maxWidth: 440 })
-    text("sebulan", M + 88 + rm + amount, y + 208, { size: 34, color: GREY })
+    const rm = text("RM", M + 60, y + 202, { size: 80, weight: 800, color: RED })
+    const amount = text(data.heroAmount, M + 68 + rm, y + 202, { size: 172, weight: 900, color: RED, maxWidth: 440 })
+    text("sebulan", M + 88 + rm + amount, y + 202, { size: 34, color: GREY })
   }
-  text(data.heroNote, M + 60, y + 260, { size: 31, weight: 600, maxWidth: W / 2 - 100 })
-  line(split, y + 44, split, y + heroH - 44, "#d1d5db")
-
-  const r = 112
-  const cx = split + 44 + r
-  const cy = y + heroH / 2
-  ctx.save()
-  ctx.beginPath()
-  ctx.arc(cx, cy, r, 0, Math.PI * 2)
-  ctx.clip()
-  ctx.fillStyle = INK
-  ctx.fillRect(cx - r, cy - r, 2 * r, 2 * r)
-  if (images.advisor) {
-    const { naturalWidth: iw, naturalHeight: ih } = images.advisor
-    const side = Math.min(iw, ih)
-    ctx.drawImage(images.advisor, (iw - side) / 2, (ih - side) / 2, side, side, cx - r, cy - r, 2 * r, 2 * r)
-  } else {
-    const initials = (data.advisor.name || data.businessName).split(/\s+/).slice(0, 2).map((w) => w[0] ?? "").join("").toUpperCase()
-    text(initials, cx, cy + 32, { size: 90, weight: 800, color: "#ffffff", align: "center" })
-  }
-  ctx.restore()
-  ctx.beginPath()
-  ctx.arc(cx, cy, r, 0, Math.PI * 2)
-  ctx.strokeStyle = RED
-  ctx.lineWidth = 7
-  ctx.stroke()
-
-  const ax = cx + r + 34
-  const aw = right - 36 - ax
-  const top = data.advisor.trust ? cy - 42 : cy - 2
-  text(data.advisor.name || data.businessName, ax, top, { size: 54, weight: 800, maxWidth: aw })
-  text(data.advisor.role, ax, top + 46, { size: 32, color: GREY, maxWidth: aw })
-  if (data.advisor.trust) twoLines(data.advisor.trust, ax, top + 98, 38, { size: 31, weight: 700, color: RED, maxWidth: aw })
-
-  // Price tiles
-  y += heroH + 22
-  const factsH = 128
-  panel(M, y, W, factsH, 28, "#ffffff", "#e5e7eb")
-  const cell = W / Math.max(1, data.facts.length)
+  text(data.heroNote, M + 60, y + 252, { size: 31, weight: 600, maxWidth: W / 2 - 100 })
+  line(split, y + 36, split, y + heroH - 36, "#d1d5db")
+  const factH = Math.min(62, (heroH - 28) / Math.max(1, data.facts.length))
+  const factsY = y + (heroH - factH * data.facts.length) / 2
   data.facts.forEach((f, i) => {
-    const x = M + cell * i
-    const mid = x + cell / 2
-    if (i > 0) line(x, y + 26, x, y + factsH - 26, "#e5e7eb")
-    text(f.label, mid, y + 48, { size: 28, weight: 600, color: GREY, align: "center", maxWidth: cell - 28 })
-    const w = text(f.value, mid, y + 98, { size: 42, weight: 800, align: "center", maxWidth: cell - 28, color: f.highlight ? RED : f.strike ? GREY : INK })
-    if (f.strike) line(mid - w / 2 - 4, y + 84, mid + w / 2 + 4, y + 84, GREY, 4)
+    const mid = factsY + factH * i + factH / 2
+    if (i > 0) line(split + 44, mid - factH / 2, right - 44, mid - factH / 2, "#e5e7eb", 2)
+    text(f.label, split + 44, mid + 11, { size: 31, weight: 600, color: "#3f3f46", maxWidth: 330 })
+    const w = text(f.value, right - 44, mid + 13, { size: 37, weight: 800, align: "right", maxWidth: 330, color: f.highlight ? RED : f.strike ? GREY : INK })
+    if (f.strike) line(right - 48 - w, mid, right - 40, mid, GREY, 4)
+  })
+
+  // Loan documents, one column per type of job
+  y += heroH + 22
+  const docsH = 268
+  panel(M, y, W, docsH, 28, "#f4f4f5", "#e4e4e7")
+  text("DOKUMEN DIPERLUKAN", M + 32, y + 44, { size: 28, weight: 800, color: RED })
+  // The self-employed column has the longest lines
+  const widths = [0.31, 0.25, 0.44].map((f) => f * (W - 32))
+  let docX = M + 32
+  data.documents.forEach((d, i) => {
+    const w = widths[i]
+    if (i > 0) line(docX - 20, y + 66, docX - 20, y + docsH - 24, "#d4d4d8")
+    text(d.title, docX, y + 94, { size: 36, weight: 800, maxWidth: w - 44 })
+    d.items.forEach((item, k) => {
+      const base = y + 136 + k * 38
+      tick(ctx, docX, base - 20, 22)
+      text(item, docX + 36, base, { size: 29, weight: 600, maxWidth: w - 76 })
+    })
+    if (d.note) text(d.note, docX + 36, y + 136 + d.items.length * 38 - 4, { size: 25, color: GREY, maxWidth: w - 76 })
+    docX += w
   })
 
   // Footer (drawn upwards from the bottom so the plan cards get the rest)
@@ -223,8 +210,12 @@ export function drawPoster(ctx: Ctx, data: PosterData, images: PosterImages, fon
   bar.addColorStop(1, "#2a3038")
   panel(M, footerY, barW, footerH, 28, bar)
   whatsappIcon(ctx, M + 34, footerY + 36, 104)
-  text("WhatsApp saya sekarang", M + 172, footerY + 60, { size: 42, weight: 700, color: "#d4d4d8", maxWidth: barW - 210 })
-  text(data.phone, M + 170, footerY + 146, { size: 100, weight: 900, color: "#ffffff", maxWidth: barW - 210 })
+  text("WhatsApp kami sekarang", M + 172, footerY + 60, { size: 42, weight: 700, color: "#d4d4d8", maxWidth: barW - 210 })
+  text(data.phone, M + 170, footerY + 146, { size: 100, weight: 900, color: "#ffffff", maxWidth: data.address ? 700 : barW - 210 })
+  if (data.address) {
+    line(M + 910, footerY + 40, M + 910, footerY + footerH - 40, "#52525b")
+    threeLines(data.address, M + 944, footerY + footerH / 2, 40, { size: 30, weight: 600, color: "#ffffff", maxWidth: barW - 944 - 30 })
+  }
   if (data.qr) {
     const qx = right - qrSize
     panel(qx, footerY, qrSize, qrSize, 16, "#ffffff", INK)
@@ -238,11 +229,10 @@ export function drawPoster(ctx: Ctx, data: PosterData, images: PosterImages, fon
   }
   text(`Anggaran sahaja, tertakluk kepada kelulusan dan terma penyedia pembiayaan. Harga pada ${data.issuedOn}.`, M, POSTER_H - 24, { size: 25, color: GREY, maxWidth: data.qr ? W - 210 : W })
   if (data.qr) text("Imbas: info motor", right, POSTER_H - 24, { size: 23, weight: 700, align: "right" })
-  if (data.address) text(data.address, POSTER_W / 2, footerY - 22, { size: 29, weight: 600, align: "center", maxWidth: W })
 
   // Plan cards, side by side
-  y += factsH + 34
-  const bottom = footerY - (data.address ? 68 : 26)
+  y += docsH + 46
+  const bottom = footerY - 26
   const sharedH = data.sharedGifts.length > 0 ? 176 : 0
   const n = Math.max(1, data.plans.length)
   const gap = 24

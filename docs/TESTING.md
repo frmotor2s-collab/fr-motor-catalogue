@@ -2,7 +2,7 @@
 
 | Suite | Command | Needs | Count |
 |---|---|---|---|
-| Unit | `npm test` | nothing | 91 |
+| Unit | `npm test` | nothing | 93 |
 | Database integration | `npm run test:db` | local Supabase (`supabase start`) | 50 |
 | Browser e2e | `npm run test:e2e` | local Supabase + Chromium | 63 |
 | Static checks | `npm run lint && npm run typecheck` | nothing | |

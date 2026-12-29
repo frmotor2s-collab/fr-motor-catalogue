@@ -67,13 +67,11 @@ describe("quotation poster", () => {
     await ctx.close()
   })
 
-  it("remembers the advisor in this browser and fits a phone", async () => {
+  it("fits a phone", async () => {
     const { ctx, page } = await login(browser, "owner@test.frmotor.local")
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto("/admin/poster")
-    await page.getByLabel("Nama", { exact: true }).fill("TEST Penasihat")
-    await page.reload()
-    await expect.poll(() => page.getByLabel("Nama", { exact: true }).inputValue()).toBe("TEST Penasihat")
+    await expect.poll(() => imageButton(page).isEnabled(), { timeout: 15_000 }).toBe(true)
     expect(await noHorizontalOverflow(page)).toBe(true)
     await ctx.close()
   })

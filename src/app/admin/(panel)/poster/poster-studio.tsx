@@ -5,11 +5,11 @@ import { getImageProps } from "next/image"
 import qrcode from "qrcode-generator"
 import { useEffect, useMemo, useRef, useState } from "react"
 
-import { Button, Card, Field, inputClass, SelectField, TextField } from "@/components/admin/ui"
+import { Button, Card, Field, inputClass, SelectField } from "@/components/admin/ui"
 import { PACKAGES, PROVIDER_LABEL, PROVIDERS, type PackageCode, type ProviderGroup } from "@/lib/finance/plan-pricing"
 import { formatRMShort, parseRMToSen } from "@/lib/money"
 import {
-  amountOnly, defaultTenures, giftLines, MAX_TENURES, posterFacts, posterFileName, posterPlans, tenureLabel,
+  amountOnly, defaultTenures, giftLines, MAX_TENURES, posterDocuments, posterFacts, posterFileName, posterPlans, tenureLabel,
   type PosterLayout, type PosterQuote,
 } from "@/lib/poster/content"
 import { drawPoster, loadPosterImage, POSTER_H, POSTER_W, type PosterData } from "@/lib/poster/draw"
@@ -18,7 +18,6 @@ import { STOCK_LABELS, type StockStatus } from "@/lib/stock"
 import { cn } from "@/lib/utils"
 
 import { loadPosterQuotes } from "./actions"
-import { useAdvisor, type Advisor } from "./use-advisor"
 
 export type PosterMotor = {
   id: string
@@ -35,10 +34,10 @@ export type PosterMotor = {
 
 type Shared = {
   gifts: Record<PackageCode, string[]>
-  business: { name: string; address: string; logo: string | null }
+  business: { name: string; address: string; logo: string | null; phone: string }
   issuedOn: string
 }
-type Props = Shared & { motors: PosterMotor[]; defaults: { name: string; phone: string }; storageKey: string }
+type Props = Shared & { motors: PosterMotor[] }
 
 const MODES: { value: PosterLayout["mode"]; label: string }[] = [
   { value: "packages", label: "Pelan A | B | C" },
@@ -85,12 +84,11 @@ function Chips<T extends string>({ label, options, value, onChange }: { label: s
   )
 }
 
-export function PosterStudio({ motors, defaults, storageKey, ...shared }: Props) {
+export function PosterStudio({ motors, ...shared }: Props) {
   const [motorId, setMotorId] = useState(motors[0].id)
   const [mode, setMode] = useState<PosterLayout["mode"]>("packages")
   const [pkg, setPkg] = useState<PackageCode>("A")
   const [provider, setProvider] = useState<ProviderGroup>("jcl")
-  const [advisor, setAdvisor, saved] = useAdvisor(storageKey, { name: defaults.name, role: "Sales Advisor", trust: "", phone: defaults.phone, photo: null })
   const motor = motors.find((m) => m.id === motorId) ?? motors[0]
   const layout: PosterLayout = useMemo(
     () => (mode === "packages" ? { mode, provider } : mode === "providers" ? { mode, pkg } : { mode, pkg, provider }),
@@ -98,7 +96,7 @@ export function PosterStudio({ motors, defaults, storageKey, ...shared }: Props)
   )
 
   return (
-    <PosterEditor key={motor.id} motor={motor} layout={layout} advisor={advisor} {...shared}
+    <PosterEditor key={motor.id} motor={motor} layout={layout} {...shared}
       picker={
         <SelectField label="Motosikal" name="motor" value={motor.id} onChange={(e) => setMotorId(e.target.value)}>
           {motors.map((m) => <option key={m.id} value={m.id}>{m.brand} {m.model}</option>)}
@@ -111,65 +109,15 @@ export function PosterStudio({ motors, defaults, storageKey, ...shared }: Props)
           {mode !== "providers" && <Chips label="Pembiayaan" options={PROVIDERS.map((p) => ({ value: p, label: PROVIDER_LABEL[p] }))} value={provider} onChange={setProvider} />}
         </>
       }
-      advisorControls={<AdvisorForm advisor={advisor} onChange={setAdvisor} saved={saved} />}
     />
-  )
-}
-
-function AdvisorForm({ advisor, onChange, saved }: { advisor: Advisor; onChange: (a: Advisor) => void; saved: boolean }) {
-  const [error, setError] = useState<string | null>(null)
-  const set = (k: "name" | "role" | "trust" | "phone") => (e: React.ChangeEvent<HTMLInputElement>) => onChange({ ...advisor, [k]: e.target.value })
-
-  async function pickPhoto(file: File | undefined) {
-    if (!file) return
-    setError(null)
-    try {
-      const bitmap = await createImageBitmap(file)
-      const side = Math.min(bitmap.width, bitmap.height)
-      const canvas = document.createElement("canvas")
-      canvas.width = canvas.height = 480
-      const ctx = canvas.getContext("2d")!
-      ctx.fillStyle = "#ffffff"
-      ctx.fillRect(0, 0, 480, 480)
-      // Portraits: keep the upper part, where the face is
-      ctx.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) * 0.2, side, side, 0, 0, 480, 480)
-      bitmap.close()
-      onChange({ ...advisor, photo: canvas.toDataURL("image/jpeg", 0.88) })
-    } catch {
-      setError("Gambar tidak dapat dibuka. Guna JPG atau PNG.")
-    }
-  }
-
-  return (
-    <Card className="space-y-4">
-      <div>
-        <h2 className="font-bold">Maklumat anda</h2>
-        <p className="mt-1 text-xs text-zinc-500">
-          {saved ? "Diingat dalam pelayar ini sahaja. Isi sekali." : "Pelayar ini tidak membenarkan simpanan, jadi maklumat ini perlu diisi semula nanti."}
-        </p>
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <TextField label="Nama" name="advisor-name" value={advisor.name} onChange={set("name")} maxLength={40} />
-        <TextField label="Jawatan" name="advisor-role" value={advisor.role} onChange={set("role")} maxLength={40} />
-        <TextField label="No. WhatsApp" name="advisor-phone" value={advisor.phone} onChange={set("phone")} maxLength={20} inputMode="tel" />
-        <TextField label="Ayat keyakinan (pilihan)" name="advisor-trust" value={advisor.trust} onChange={set("trust")} maxLength={60} hint="Tulis perkara yang benar sahaja." />
-      </div>
-      <Field label="Gambar anda (pilihan)" name="advisor-photo" error={error ?? undefined}>
-        <div className="flex items-center gap-3">
-          <input id="advisor-photo" type="file" accept="image/*" className="block w-full text-sm file:mr-3 file:min-h-11 file:rounded-xl file:border-0 file:bg-zinc-100 file:px-4 file:font-semibold"
-            onChange={(e) => { void pickPhoto(e.target.files?.[0]); e.target.value = "" }} />
-          {advisor.photo && <Button variant="secondary" size="sm" onClick={() => onChange({ ...advisor, photo: null })}>Buang</Button>}
-        </div>
-      </Field>
-    </Card>
   )
 }
 
 type QuoteState = { depositSen: number; quotes: PosterQuote[]; error: string | null }
 
-function PosterEditor({ motor, layout, advisor, gifts, business, issuedOn, picker, planControls, advisorControls }: Shared & {
-  motor: PosterMotor; layout: PosterLayout; advisor: Advisor
-  picker: React.ReactNode; planControls: React.ReactNode; advisorControls: React.ReactNode
+function PosterEditor({ motor, layout, gifts, business, issuedOn, picker, planControls }: Shared & {
+  motor: PosterMotor; layout: PosterLayout
+  picker: React.ReactNode; planControls: React.ReactNode
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [depositSen, setDepositSen] = useState(motor.deposit.minSen)
@@ -217,14 +165,14 @@ function PosterEditor({ motor, layout, advisor, gifts, business, issuedOn, picke
       plans,
       sharedGifts: giftLines(sharedGifts, 6),
       sharedGiftsTitle: layout.mode === "packages" ? "" : `Hadiah percuma Pelan ${layout.pkg}`,
-      advisor: { name: advisor.name.trim(), role: advisor.role.trim(), trust: advisor.trust.trim() },
-      phone: advisor.phone.trim(),
+      documents: posterDocuments(layout),
+      phone: business.phone,
       businessName: business.name,
       address: business.address,
       qr: qrMatrix(`${window.location.origin}/motor/${motor.slug}`),
       issuedOn,
     }
-  }, [current, quotes, layout, months, gifts, motor, depositSen, advisor.name, advisor.role, advisor.trust, advisor.phone, business, issuedOn])
+  }, [current, quotes, layout, months, gifts, motor, depositSen, business, issuedOn])
 
   useEffect(() => {
     if (!data) return
@@ -233,18 +181,18 @@ function PosterEditor({ motor, layout, advisor, gifts, business, issuedOn, picke
       const family = getComputedStyle(document.body).fontFamily
       // Only the real web font: the browser rejects the load when a local fallback is not installed
       const webFont = family.split(",")[0]
-      const [motorImg, logo, face] = await Promise.all([
-        loadPosterImage(posterSrc(photo)), loadPosterImage(posterSrc(business.logo)), loadPosterImage(advisor.photo),
+      const [motorImg, logo] = await Promise.all([
+        loadPosterImage(posterSrc(photo)), loadPosterImage(posterSrc(business.logo)),
         ...[500, 600, 700, 800, 900].map((w) => document.fonts.load(`${w} 40px ${webFont}`).catch(() => [])),
       ] as const)
       const canvas = canvasRef.current
       if (!live || !canvas) return
-      drawPoster(canvas.getContext("2d")!, data, { motor: motorImg, logo, advisor: face }, family)
+      drawPoster(canvas.getContext("2d")!, data, { motor: motorImg, logo }, family)
       setMessage(photo && !motorImg ? "Gambar motosikal gagal dimuatkan. Pilih gambar lain atau muat semula halaman." : null)
       canvas.toBlob((jpeg) => { if (live && jpeg) setOutput({ data, jpeg }) }, "image/jpeg", 0.95)
     })()
     return () => { live = false }
-  }, [data, photo, business.logo, advisor.photo])
+  }, [data, photo, business.logo])
 
   // Only offer files that match what is on screen
   const jpeg = output && output.data === data ? output.jpeg : null
@@ -321,7 +269,6 @@ function PosterEditor({ motor, layout, advisor, gifts, business, issuedOn, picke
             </div>
           )}
         </Card>
-        {advisorControls}
       </div>
 
       <div className="order-first space-y-4 lg:order-none">
