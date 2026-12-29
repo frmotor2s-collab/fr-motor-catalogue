@@ -167,6 +167,19 @@ dikongsi oleh JCL Credit dan Lain-lain. Kemas kini sekali sahaja.
   **Jangan letak harga atau ansuran dalam poster**, kerana ia mungkin berbeza daripada kalkulator.
 - Perubahan dipaparkan di laman awam dalam masa beberapa saat.
 
+## Poster Quotation
+
+**Poster Quotation** (Owner dan Staff) menghasilkan poster A5 untuk satu motosikal.
+
+1. Pilih **Motosikal**. Harga tunai, rebate, insurans, ansuran, hadiah, status stok, promosi dan gambar diisi sendiri daripada katalog.
+2. Pilih **Susunan pelan**: *Pelan A | B | C*, *JCL | Lain-lain*, atau *Satu pelan*. Ubah deposit, tempoh (maksimum 3) dan gambar jika perlu.
+3. Tekan **Kongsi poster** (telefon), **Muat turun gambar**, atau **Muat turun PDF A5** untuk cetak.
+
+- Senarai **dokumen diperlukan** (Swasta, Kerajaan, Berniaga) dipaparkan sendiri dan berubah ikut pembiayaan yang dipilih (JCL Credit atau Lain-lain).
+- No. WhatsApp dan alamat diambil daripada tetapan website. Kod QR membuka halaman motosikal itu di laman web.
+- Jumlah loan, kadar faedah dan harga pembiayaan **tidak dipaparkan**, kerana ia maklumat sulit.
+- Poster lama tidak berubah bila harga berubah. Tarikh harga tertulis di bawah poster.
+
 ## Pelanggan & peringatan insurans/roadtax
 
 **Pelanggan → Tambah pelanggan** (Owner dan Staff):

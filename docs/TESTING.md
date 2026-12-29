@@ -2,9 +2,9 @@
 
 | Suite | Command | Needs | Count |
 |---|---|---|---|
-| Unit | `npm test` | nothing | 30 |
-| Database integration | `npm run test:db` | local Supabase (`supabase start`) | 22 |
-| Browser e2e | `npm run test:e2e` | local Supabase + Chromium | 27 |
+| Unit | `npm test` | nothing | 93 |
+| Database integration | `npm run test:db` | local Supabase (`supabase start`) | 50 |
+| Browser e2e | `npm run test:e2e` | local Supabase + Chromium | 63 |
 | Static checks | `npm run lint && npm run typecheck` | nothing | |
 
 The integration and e2e suites **refuse to run unless `NEXT_PUBLIC_SUPABASE_URL` points at
